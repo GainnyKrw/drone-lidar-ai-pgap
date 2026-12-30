@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Classification: รุ่นของพี่นาย vs รุ่นของพี่พี-เกน-อชิ-เพิ้ด</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen p-3 sm:p-6">
+  <div class="max-w-7xl mx-auto space-y-4">
+
+    <!-- Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0 space-y-1">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <span class="px-2 py-0.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">MUICT Senior Project · Module 1–3 Demo</span>
+            <span class="px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] font-mono">SIMULATION · Drone_Dataset_71 (99,400 frames)</span>
+          </div>
+          <h1 class="text-lg sm:text-2xl font-bold leading-tight">
+            AI Classification: <span class="text-[var(--muted-foreground)]">รุ่นของพี่นาย (Baseline)</span> vs <span class="text-[var(--primary)]">รุ่นของพี่พี-เกน-อชิ-เพิ้ด (Upgraded AI v1)</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+            ผลรันและเทรนจริง 100% บนชุดข้อมูล LiDAR 71 รุ่น (99,400 เฟรม) — เปรียบเทียบแบบยุติธรรมบนเฟรมชุดเดียวกันทุกการทดสอบ (<code>n_points ≥ 3</code>)
+          </p>
+        </div>
+        <div class="text-xs font-mono text-right bg-[var(--secondary)] px-3 py-2 rounded-lg shrink-0">
+          <div class="text-[var(--muted-foreground)]">Denoiser 99,400 เฟรม</div>
+          <div class="text-base font-bold text-[var(--success)]">F1 = 0.9874 · ตัดขยะ 97.1%</div>
+          <div class="text-[var(--muted-foreground)]">เทรนและวัดผลเสร็จใน 241.0s (CPU)</div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <nav id="tabBar" class="flex gap-1.5 overflow-x-auto pb-1 whitespace-nowrap text-xs border-t border-[var(--card-border)] pt-3">
+        <button onclick="setTab(0)" data-tab="0" class="tab-btn px-3 py-1.5 rounded-lg font-semibold border transition">1. สรุปผลหมัดต่อหมัด (Scorecard)</button>
+        <button onclick="setTab(1)" data-tab="1" class="tab-btn px-3 py-1.5 rounded-lg font-semibold border transition">2. กราฟระยะทาง · อากาศ · Multi-Frame</button>
+        <button onclick="setTab(2)" data-tab="2" class="tab-btn px-3 py-1.5 rounded-lg font-semibold border transition">3. Demo 3D ตัด Noise & ทำนายสด (12 เคส)</button>
+        <button onclick="setTab(3)" data-tab="3" class="tab-btn px-3 py-1.5 rounded-lg font-semibold border transition">4. จำลอง App UI (โมดูล 3) → AI (โมดูล 1)</button>
+        <button onclick="setTab(4)" data-tab="4" class="tab-btn px-3 py-1.5 rounded-lg font-semibold border transition">5. แผน 3 โมดูล & วิธีรันโค้ดจริง</button>
+      </nav>
+    </header>
+
+    <!-- ==================== TAB 0: SCORECARD ==================== -->
+    <main id="panel-0" class="tab-panel space-y-4">
+      <!-- KPI Hero Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)] font-semibold">Unseen Weather (71 รุ่น · ฝน/หมอก/หิมะ)</div>
+          <div class="flex items-baseline gap-2 font-mono">
+            <span class="text-sm text-[var(--error)] line-through">10.9%</span>
+            <span class="text-2xl font-bold text-[var(--success)]">33.8%</span>
+          </div>
+          <div class="text-xs text-[var(--success)] font-semibold">+22.9 pp (แม่นกว่าเดิม 3.10× · Top-3: 56.1%)</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)] font-semibold">Unseen Weather (29 รุ่นสเปกจริง · ตระกูล)</div>
+          <div class="flex items-baseline gap-2 font-mono">
+            <span class="text-sm text-[var(--error)] line-through">33.9%</span>
+            <span class="text-2xl font-bold text-[var(--success)]">62.9%</span>
+          </div>
+          <div class="text-xs text-[var(--success)] font-semibold">+29.0 pp (รุ่นย่อย: 21.3% → 47.9%)</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)] font-semibold">Standard Split (29 รุ่น · Repeat 1→2)</div>
+          <div class="flex items-baseline gap-2 font-mono">
+            <span class="text-sm text-[var(--muted-foreground)]">77.5%</span>
+            <span class="text-2xl font-bold text-[var(--primary)]">84.5%</span>
+          </div>
+          <div class="text-xs text-[var(--primary)] font-semibold">+7.0 pp · Top-3: 95.2% · Group: 98.2%</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1">
+          <div class="text-xs text-[var(--muted-foreground)] font-semibold">Adaptive Denoiser (ฝน/หมอก/หิมะ 42,600 เฟรม)</div>
+          <div class="flex items-baseline gap-2 font-mono">
+            <span class="text-sm text-[var(--error)]">92.0%</span>
+            <span class="text-2xl font-bold text-[var(--success)]">1.3%</span>
+          </div>
+          <div class="text-xs text-[var(--success)] font-semibold">ความเพี้ยนขนาดกล่องลดลง 68.6×!</div>
+        </div>
+      </div>
+
+      <!-- Model Architecture Comparison -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sm text-[var(--muted-foreground)]">รุ่นของพี่นาย (Senior P'Nine Baseline)</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--secondary)] font-mono">24 ฟีเจอร์ดิบ</span>
+          </div>
+          <ul class="space-y-1 text-[var(--muted-foreground)] list-disc pl-4">
+            <li>ใช้ตารางสำเร็จรูป <code>frame_index_features.csv</code> ที่คำนวณขนาดกล่อง/PCA <strong>โดยยังไม่ตัดจุดขยะฝน/หมอก</strong></li>
+            <li>ไม่มีฟีเจอร์ชดเชยระยะทางแบบ <code>N × (R/10)²</code> หรือ IQR ที่ทนจุดหลุด</li>
+            <li>โมเดล: <code>RandomForestClassifier(n_estimators=80, max_depth=18)</code></li>
+            <li>ผลกระทบ: เจอฝน/หมอก/หิมะที่ไม่เคยเห็นตอนเทรน ความแม่น 71 รุ่นร่วงเหลือ <strong>10.9%</strong></li>
+          </ul>
+        </div>
+        <div class="bg-[var(--card)] border-2 border-[var(--primary)] rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sm text-[var(--primary)]">รุ่นของพี่พี-เกน-อชิ-เพิ้ด (Upgraded AI v1)</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-mono">46 ฟีเจอร์คลีน</span>
+          </div>
+          <ul class="space-y-1 text-[var(--foreground)] list-disc pl-4">
+            <li><strong>Stage 1 Denoiser v2c:</strong> Scale-Free Adaptive DBSCAN + Iterative Chaining & Shadowed-Part Merge + Border Rescue + Gentle SOR (ไม่ใช้เฉลย <code>label</code>!)</li>
+            <li><strong>Stage 2 Physics Features (46 ตัว):</strong> คงขนาดเมตรจริง + <code>norm_return_r2</code> + <code>IQR_x/y/z</code> + อัตราส่วนมิติไม่ขึ้นกับ Yaw + โปรไฟล์ Intensity</li>
+            <li><strong>Stage 3 Model:</strong> <code>LightGBM v2</code> (<code>n_estimators=150, num_leaves=40, max_bin=191, colsample_bytree=0.45, reg_lambda=2.0</code> · 3 ระดับ Hierarchical + Top-3) + Multi-Frame Deskewing</li>
+            <li>ผลลัพธ์: <strong>ชนะครบทั้ง 19 ตัวชี้วัดย่อย</strong> ใน Benchmark A & B และ<strong>ชนะครบทั้ง 7 สภาพอากาศรวม <code>clear_night</code> (70.6% vs 65.8%)</strong>!</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Full Head-to-Head Tables -->
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">Benchmark A: Standard Repeat Split (<code>repeat=1 → repeat=2</code>)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">เทรนครบทั้ง 7 สภาพอากาศรอบที่ 1 (38,022 เฟรม) → วัดผลรอบที่ 2 ที่สุ่มตำแหน่งและ Noise ใหม่ (38,000 เฟรม)</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-[var(--border)] bg-[var(--secondary)] text-left">
+                  <th class="p-2">ชุดโดรน / ระดับคลาส</th>
+                  <th class="p-2 text-right">พี่นาย (RF)</th>
+                  <th class="p-2 text-right text-[var(--primary)]">พี่พี-เกน-อชิ-เพิ้ด</th>
+                  <th class="p-2 text-right">ส่วนต่าง</th>
+                  <th class="p-2 text-right">Top-3 (เดิม→ใหม่)</th>
+                </tr>
+              </thead>
+              <tbody id="benchATable" class="divide-y divide-[var(--card-border)] font-mono"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">Benchmark B: Unseen Weather Stress Test (อากาศแห้ง → ฝนหนัก/หมอก/หิมะ)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">เทรนเฉพาะ <code>clear_day, clear_night, overcast</code> รอบ 1 → ทดสอบ <code>heavy_rain, fog, snow</code> รอบ 2 ที่ไม่เคยเห็นเลย!</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-[var(--border)] bg-[var(--secondary)] text-left">
+                  <th class="p-2">ชุดโดรน / ระดับคลาส</th>
+                  <th class="p-2 text-right">พี่นาย (RF)</th>
+                  <th class="p-2 text-right text-[var(--primary)]">พี่พี-เกน-อชิ-เพิ้ด</th>
+                  <th class="p-2 text-right">ส่วนต่าง</th>
+                  <th class="p-2 text-right">Top-3 (เดิม→ใหม่)</th>
+                </tr>
+              </thead>
+              <tbody id="benchBTable" class="divide-y divide-[var(--card-border)] font-mono"></tbody>
+            </table>
+          </div>
+          <div class="text-xs text-[var(--muted-foreground)] bg-[var(--secondary)] p-2.5 rounded-lg">
+            <strong>ข้อสังเกตเชิงวิทยาศาสตร์ (ไว้ตอบอาจารย์โจ๊ก):</strong> แม้ตัดจุดขยะออกได้ 97.1% แต่ในสภาพหมอก/ฝนหนัก ความเข้มแสง <code>intensity</code> และจำนวนจุดยังลดทอนตามกฎฟิสิกส์ (Domain Shift) ดังนั้นการเทรนด้วยข้อมูลครบทั้ง 7 สภาพอากาศในโมเดลจริง (<code>gap_ai_v1.joblib</code>) จึงจำเป็นมากและดันความแม่นขึ้นถึง <strong>59.7%–70.6%</strong> ในทุกอากาศ!
+          </div>
+        </section>
+      </div>
+
+      <!-- Denoiser Table -->
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold">ผลการวัดประสิทธิภาพตัวกรองจุดขยะ Adaptive DBSCAN + SOR (ครบ 99,400 เฟรม)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">ตรวจเทียบกับเฉลย <code>label == 'target'</code> เพื่อวัดผลอย่างเดียว (ตอนทำงานจริง <code>denoiser.py</code> อ่านแค่ <code>x, y, z, intensity</code>)</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border)] bg-[var(--secondary)] text-left">
+                <th class="p-2">สภาพอากาศ</th>
+                <th class="p-2 text-right">เฟรม</th>
+                <th class="p-2 text-right">Precision</th>
+                <th class="p-2 text-right">Recall</th>
+                <th class="p-2 text-right">F1 (Micro)</th>
+                <th class="p-2 text-right">ตัดขยะออก</th>
+                <th class="p-2 text-right">BBox Err (ดิบ→คลีน)</th>
+                <th class="p-2 text-right">Scale Ratio (ดิบ→คลีน)</th>
+              </tr>
+            </thead>
+            <tbody id="denoiserTable" class="divide-y divide-[var(--card-border)] font-mono"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== TAB 1: CHARTS ==================== -->
+    <main id="panel-1" class="tab-panel space-y-4 hidden">
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <!-- Distance Curve -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold">กราฟความแม่นยำตามระยะทาง (10–200m · Full 71 รุ่น)</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">สลับดูได้ทั้ง Standard Split และ Unseen Weather Stress Test</p>
+            </div>
+            <div class="flex gap-1 text-xs">
+              <button onclick="setDistMode('std')" id="distBtnStd" class="px-2.5 py-1 rounded-md font-semibold border transition">Standard (r1→r2)</button>
+              <button onclick="setDistMode('adv')" id="distBtnAdv" class="px-2.5 py-1 rounded-md font-semibold border transition">Unseen Weather</button>
+            </div>
+          </div>
+          <div id="distChart" class="w-full overflow-x-auto"></div>
+        </section>
+
+        <!-- Weather Bar Chart -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold">กราฟเปรียบเทียบตามสภาพอากาศ (Full 71 รุ่น)</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">รุ่นของพี่นาย (สีเทา/แดง) vs รุ่นของพี่พี-เกน-อชิ-เพิ้ด (สีหลัก)</p>
+            </div>
+            <div class="flex gap-1 text-xs">
+              <button onclick="setWeatherMode('std')" id="wBtnStd" class="px-2.5 py-1 rounded-md font-semibold border transition">7 อากาศ (A)</button>
+              <button onclick="setWeatherMode('adv')" id="wBtnAdv" class="px-2.5 py-1 rounded-md font-semibold border transition">Unseen 3 อากาศ (B)</button>
+            </div>
+          </div>
+          <div id="weatherChart" class="w-full overflow-x-auto"></div>
+        </section>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <!-- Benchmark C: Multi-Frame -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">Benchmark C: Single-Frame (K=1) vs Multi-Frame Motion-Deskewed (K=2, K=5)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">10 รุ่น Anchor · เทรน <code>clear_day, clear_night, light_rain</code> → เทสต์ <code>overcast, heavy_rain, fog</code> (10–100m)</p>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-xs font-mono">
+            <div class="p-2.5 rounded-lg bg-[var(--secondary)]">
+              <div class="text-[var(--muted-foreground)] font-sans">K=1 เฟรมเดี่ยว</div>
+              <div id="mfK1" class="text-lg font-bold">-</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[var(--secondary)]">
+              <div class="text-[var(--muted-foreground)] font-sans">K=2 รวมมุมเดิม</div>
+              <div id="mfK2" class="text-lg font-bold">-</div>
+            </div>
+            <div class="p-2.5 rounded-lg border-2 border-[var(--success)] bg-[var(--background)]">
+              <div class="text-[var(--success)] font-sans font-bold">K=5 รวมหลายมุม</div>
+              <div id="mfK5" class="text-lg font-bold text-[var(--success)]">-</div>
+            </div>
+          </div>
+          <div id="multiFrameChart" class="w-full overflow-x-auto"></div>
+        </section>
+
+        <!-- Feature Importance -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">Top 12 ฟีเจอร์ที่ทำให้รุ่นของพี่พี-เกน-อชิ-เพิ้ดแม่นขึ้น</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">LightGBM Split Importance บนโมเดล 71 รุ่น — ฟีเจอร์ฟิสิกส์ใหม่ของเรา (<code>norm_return_r2</code>, <code>iqr_*</code>, <code>int_p*</code>, <code>aspect_*</code>) ติดอันดับบนสุด!</p>
+          </div>
+          <div id="featImportance" class="space-y-1.5 text-xs"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ==================== TAB 2: LIVE 3D DEMO ==================== -->
+    <main id="panel-2" class="tab-panel space-y-4 hidden">
+      <!-- Verified All-Weather CLI Production Banner -->
+      <section class="bg-[var(--card)] border border-[var(--success)] rounded-xl p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-[var(--success)]">ผลรันจริงจากโมเดล Production (<code>predict_cli.py</code> · เทรนครบ 7 สภาพอากาศ <code>gap_ai_v1.joblib</code>)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">เมื่อโมเดลรุ่นของพี่พี-เกน-อชิ-เพิ้ดเห็นสภาพอากาศครบตอนเทรน (repeat=1) แล้วไปทายเฟรมใหม่ (repeat=2):</p>
+          </div>
+        </div>
+        <div id="prodCliCards" class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs"></div>
+      </section>
+
+      <!-- 12 Real Challenging Demo Cases Viewer -->
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">Live 3D Denoiser & Prediction Comparison (12 เคสจริงจากชุดข้อมูล)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">ลากหมุนดู 360° และเปรียบเทียบคำทำนายสดของโมเดลทั้งสองรุ่น (11 เคสแรกเป็นโจทย์หิน <strong>Unseen Weather Stress Test</strong> ที่ไม่เคยเห็นฝน/หมอก/หิมะตอนเทรน!)</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <select id="demoCaseSel" onchange="selectDemoCase()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold max-w-full"></select>
+            <select id="viewModeSel" onchange="drawDemo3D()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">
+              <option value="denoised">สีแยกผล Denoiser (เขียว=เก็บไว้, แดง=ตัดทิ้ง)</option>
+              <option value="cleaned_only">เฉพาะจุดหลังคลีนแล้ว (AI มองเห็นจริง)</option>
+              <option value="raw">จุดดิบทั้งหมดก่อนตัด Noise (Raw)</option>
+              <option value="truth">เฉลยจริงจาก Simulator (Target vs Clutter)</option>
+            </select>
+            <label class="flex items-center gap-1.5">
+              <span class="text-[var(--muted-foreground)]">ซูม</span>
+              <input id="demoZoom" type="range" min="60" max="240" value="120" oninput="drawDemo3D()" class="accent-[var(--primary)] w-20" />
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- 3D Canvas -->
+          <div class="lg:col-span-2 relative rounded-xl border border-[var(--border)] bg-[var(--background)] overflow-hidden">
+            <canvas id="demoCanvas" class="w-full h-[340px] sm:h-[400px] cursor-grab active:cursor-grabbing touch-none block"></canvas>
+            <div class="absolute bottom-2 left-3 right-3 flex flex-wrap justify-between gap-2 text-xs text-[var(--muted-foreground)] pointer-events-none">
+              <span>ลากเมาส์ / นิ้ว = หมุนดู 360°</span>
+              <span id="demoCanvasNote" class="font-mono"></span>
+            </div>
+          </div>
+
+          <!-- Side-by-side Prediction Cards -->
+          <div class="space-y-3 text-xs flex flex-col justify-between">
+            <div id="demoGroundTruth" class="p-3 rounded-xl bg-[var(--secondary)] space-y-1.5"></div>
+            <div id="demoPredPnine" class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-2"></div>
+            <div id="demoPredPgap" class="p-3 rounded-xl border-2 border-[var(--primary)] bg-[var(--background)] space-y-2"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== TAB 3: MODULE 3 APP UI SIMULATOR ==================== -->
+    <main id="panel-3" class="tab-panel space-y-4 hidden">
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">จำลองหน้า App UI (โมดูล 3) → ส่งข้อมูลเข้า AI (โมดูล 1)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">ตรงตาม Requirement อาจารย์โจ๊ก: <em>"มี app UI ในการรันและเก็บข้อมูลตามค่าพารามิเตอร์ที่กำหนดได้"</em> — กดปุ่ม Preset ด้านล่างเพื่อดูไฟล์ CSV จริง รหัส SHA-256 และ JSON Response จริงจาก <code>predict_cli.py</code></p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <button onclick="loadSimPreset('wf20_10m_heavy_rain')" class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 transition">WF20 · 10m ฝนหนัก</button>
+            <button onclick="loadSimPreset('shark_50m_fog')" class="px-2.5 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold border border-[var(--border)] hover:opacity-90 transition">SHARK · 50m หมอก</button>
+            <button onclick="loadSimPreset('anafi_usa_10m_clear_day')" class="px-2.5 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold border border-[var(--border)] hover:opacity-90 transition">ANAFI USA · 10m ฟ้าใส</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+          <!-- Parameter Form -->
+          <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-3">
+            <div class="font-bold text-sm border-b border-[var(--card-border)] pb-1.5">1. ตั้งพารามิเตอร์จำลอง (Gazebo / ROS2 Control)</div>
+            <label class="block space-y-1">
+              <span class="font-semibold">รุ่นโดรนเป้าหมาย (71 รุ่น):</span>
+              <select id="simDrone" onchange="updateSimPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)]"></select>
+            </label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="block space-y-1">
+                <span class="font-semibold">ระยะทาง (m):</span>
+                <input id="simDist" type="number" min="10" max="200" step="10" value="10" onchange="updateSimPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-mono" />
+              </label>
+              <label class="block space-y-1">
+                <span class="font-semibold">มุม Yaw (°):</span>
+                <select id="simYaw" onchange="updateSimPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-mono">
+                  <option value="0">0°</option>
+                  <option value="45" selected>45°</option>
+                  <option value="90">90°</option>
+                  <option value="135">135°</option>
+                  <option value="180">180°</option>
+                </select>
+              </label>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="block space-y-1">
+                <span class="font-semibold">สภาพอากาศ:</span>
+                <select id="simEnv" onchange="updateSimPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)]">
+                  <option value="heavy_rain">heavy_rain</option>
+                  <option value="fog">fog</option>
+                  <option value="snow">snow</option>
+                  <option value="light_rain">light_rain</option>
+                  <option value="clear_day">clear_day</option>
+                  <option value="clear_night">clear_night</option>
+                  <option value="overcast">overcast</option>
+                </select>
+              </label>
+              <label class="block space-y-1">
+                <span class="font-semibold">จำนวนเฟรม (K):</span>
+                <select id="simFrames" onchange="updateSimPreview()" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-mono">
+                  <option value="1">K=1 (Single)</option>
+                  <option value="2">K=2 (Deskewed)</option>
+                  <option value="5">K=5 (Multi-Aspect)</option>
+                </select>
+              </label>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[var(--secondary)] text-[var(--muted-foreground)] space-y-1">
+              <div class="font-semibold text-[var(--foreground)]">กฎคุณภาพอัตโนมัติ (ตามกฎรุ่นพี่ R03/R18):</div>
+              <div>• Settle frames: <code>3</code> เฟรมหลังย้ายตำแหน่ง</div>
+              <div>• Output schema: <code>x_m, y_m, z_m, intensity</code></div>
+            </div>
+            <button onclick="downloadSampleCsv()" class="w-full py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold hover:opacity-90 transition">
+              ดาวน์โหลดตัวอย่างไฟล์ CSV มาตรฐาน
+            </button>
+          </div>
+
+          <!-- CSV & SHA-256 Preview -->
+          <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-2.5 overflow-x-auto">
+            <div class="font-bold text-sm border-b border-[var(--card-border)] pb-1.5">2. ไฟล์ Point Cloud กลางที่ส่งข้ามโมดูล</div>
+            <div id="simMetaBox" class="font-mono text-xs text-[var(--muted-foreground)] space-y-0.5"></div>
+            <pre id="simCsvPreview" class="p-2.5 rounded-lg bg-[var(--secondary)] text-xs font-mono leading-relaxed overflow-x-auto text-[var(--code-foreground)]"></pre>
+            <div id="simCommandBox" class="p-2.5 rounded-lg border border-[var(--card-border)] text-xs font-mono break-all"></div>
+          </div>
+
+          <!-- JSON AI Output -->
+          <div class="p-4 rounded-xl border-2 border-[var(--primary)] bg-[var(--background)] space-y-2.5 overflow-x-auto">
+            <div class="font-bold text-sm text-[var(--primary)] border-b border-[var(--card-border)] pb-1.5">3. ผล JSON ตอบกลับจากโมดูล 1 (<code>predict_cli.py</code>)</div>
+            <pre id="simJsonOutput" class="p-2.5 rounded-lg bg-[var(--secondary)] text-xs font-mono leading-relaxed overflow-x-auto text-[var(--code-foreground)]"></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== TAB 4: ROADMAP & CODE ==================== -->
+    <main id="panel-4" class="tab-panel space-y-4 hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <h2 class="text-sm sm:text-base font-bold">โครงสร้างโค้ดจริงที่สร้างเสร็จพร้อมรัน</h2>
+          <pre class="p-3 rounded-lg bg-[var(--secondary)] font-mono text-xs leading-relaxed overflow-x-auto text-[var(--code-foreground)]">/home/antigravity/drone_project/ai_classifier/
+├── denoiser.py                 # Adaptive DBSCAN + Wingtip Merge + SOR
+├── features.py                 # 46 Physics Features + Centroid Deskewing
+├── extract_dataset.py          # สกัดข้อมูลขนาน 4 คอร์ (99,400 เฟรม)
+├── train_and_benchmark.py      # เทียบ พี่นาย vs พี่พี-เกน-อชิ-เพิ้ด (A/B/C)
+├── predict_cli.py              # CLI & API ส่ง JSON ให้โมดูล 3
+├── data/
+│   ├── cleaned_features_99400.csv.gz   (28.0 MB)
+│   └── denoiser_metrics.json
+├── models/
+│   └── gap_ai_v1.joblib        # โมเดล Production 3 ระดับ (27.2 MB)
+└── results/
+    └── benchmark_results.json  # ผลตัวเลขและ 12 เคส 3D จริง</pre>
+          <div class="space-y-1.5">
+            <div class="font-bold">คำสั่งรันใช้งานจริง:</div>
+            <pre class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-xs overflow-x-auto">cd /home/antigravity/drone_project/ai_classifier
+
+# ทายผลเฟรมเดียว (Single-Frame)
+python3 predict_cli.py ".../08_wf20/frames/wf20_d010m_yaw045_heavy_rain_r2.csv"
+
+# ทายผลรวมหลายเฟรมชดเชยความเร็ว (Multi-Frame Deskewed)
+python3 predict_cli.py frame_r1.csv frame_r2.csv</pre>
+          </div>
+        </section>
+
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <h2 class="text-sm sm:text-base font-bold">แผนเชื่อมทั้ง 3 โมดูล (เสนออาจารย์โจ๊กวันที่ 2 ม.ค.)</h2>
+          <div class="space-y-2">
+            <div class="p-3 rounded-lg border border-[var(--primary)] bg-[var(--background)] space-y-1">
+              <div class="font-bold text-[var(--primary)]">โมดูล 1: AI Classification (ของจริงพร้อมโชว์แล้ว!)</div>
+              <p class="text-[var(--muted-foreground)]">ต่อยอดขั้นถัดไป: เทรน <strong>3D PointNet / PointMLP-Lite</strong> เทียบกับ LightGBM บน Google Colab GPU + ทำ Calibration แก้ Domain Shift ของค่าความเข้มแสงเมื่ออากาศเปลี่ยน</p>
+            </div>
+            <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] space-y-1">
+              <div class="font-bold">โมดูล 2: อัปเกรดหุ่น 3D (Boxy → Realistic Mesh ใน Gazebo)</div>
+              <p class="text-[var(--muted-foreground)]">แนะนำคัด <strong>12 รุ่นเป้าหมายหลัก</strong> (แทนที่จะปั้น 71 รุ่นจนไม่ทัน): <strong>7 Crucial เดิม</strong> (<code>anafi_usa, coyote_block_3nk, dronehunter, indago_3, kargu, mq9b, pegasus_mini</code>) + <strong>WeFone 3 รุ่น</strong> (<code>wf20, wf31, wf40</code>) + <strong>ตัวแทนปีกตรึง/เฮลิคอปเตอร์ 2 รุ่น</strong> (<code>shark, black_eagle_50e</code>)</p>
+            </div>
+            <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] space-y-1">
+              <div class="font-bold">โมดูล 3: App UI สั่งรัน Gazebo & เรียก API โมดูล 1</div>
+              <p class="text-[var(--muted-foreground)]">เชื่อมหน้า UI (ตามแบบในแท็บ 4) เข้ากับ <code>/home/chayanine/px4_ros2_ws/</code> บนเครื่อง Ubuntu ของอาจารย์ และเรียกฟังก์ชัน <code>predict_drone()</code> จาก <code>predict_cli.py</code> เพื่อแสดงผลทำนายทันที</p>
+            </div>
+          </div>
+          <div class="p-3 rounded-lg bg-[var(--secondary)] text-[var(--muted-foreground)]">
+            <strong>หมายเหตุความซื่อสัตย์ทางวิชาการ (ตามกฎ R01–R02):</strong> ตัวเลขทั้งหมดในแดชบอร์ดนี้เป็นผลบนข้อมูลจำลอง <strong>SIMULATION (<code>Drone_Dataset_71</code>)</strong> ยังไม่ใช่ความแม่นยำบนฮาร์ดแวร์ Livox Avia จริง
+          </div>
+        </section>
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    const D = {"meta":{"total_frames":99400,"usable_frames_ge3":76022,"train_r1_frames":38022,"test_r2_frames":38000,"n_features_pnine":24,"n_features_gap":46,"elapsed_s":241.0},"denoiser":{"overall":{"n_frames":99400,"tp":33358095,"fp":73113,"fn":780073,"precision":0.9978,"recall":0.9771,"f1_micro":0.9874,"f1_macro_cluttered":0.9365,"clutter_removed_pct":97.07,"raw_bbox_median_rel_err":0.0235,"cln_bbox_median_rel_err":0.0,"raw_bbox_mean_scale_ratio":1.541,"cln_bbox_mean_scale_ratio":1.145},"by_weather":{"clear_day":{"n_frames":14200,"tp":5311973,"fp":2301,"fn":121646,"precision":0.9996,"recall":0.9776,"f1_micro":0.9885,"f1_macro_cluttered":0.9363,"clutter_removed_pct":63.81,"raw_bbox_median_rel_err":0.0,"cln_bbox_median_rel_err":0.0,"raw_bbox_mean_scale_ratio":1.198,"cln_bbox_mean_scale_ratio":1.093},"clear_night":{"n_frames":14200,"tp":5442894,"fp":265,"fn":133082,"precision":1.0,"recall":0.9761,"f1_micro":0.9879,"f1_macro_cluttered":0.9412,"clutter_removed_pct":62.42,"raw_bbox_median_rel_err":0.0,"cln_bbox_median_rel_err":0.0,"raw_bbox_mean_scale_ratio":1.026,"cln_bbox_mean_scale_ratio":0.996},"fog":{"n_frames":14200,"tp":3555709,"fp":17616,"fn":81038,"precision":0.9951,"recall":0.9777,"f1_micro":0.9863,"f1_macro_cluttered":0.9236,"clutter_removed_pct":96.97,"raw_bbox_median_rel_err":0.9529,"cln_bbox_median_rel_err":0.0131,"raw_bbox_mean_scale_ratio":2.288,"cln_bbox_mean_scale_ratio":1.335},"heavy_rain":{"n_frames":14200,"tp":4288383,"fp":21537,"fn":103761,"precision":0.995,"recall":0.9764,"f1_micro":0.9856,"f1_macro_cluttered":0.9312,"clutter_removed_pct":97.25,"raw_bbox_median_rel_err":0.8805,"cln_bbox_median_rel_err":0.0111,"raw_bbox_mean_scale_ratio":2.011,"cln_bbox_mean_scale_ratio":1.28},"light_rain":{"n_frames":14200,"tp":5005048,"fp":5259,"fn":119678,"precision":0.999,"recall":0.9766,"f1_micro":0.9877,"f1_macro_cluttered":0.9691,"clutter_removed_pct":97.7,"raw_bbox_median_rel_err":0.3292,"cln_bbox_median_rel_err":0.0,"raw_bbox_mean_scale_ratio":1.488,"cln_bbox_mean_scale_ratio":1.069},"overcast":{"n_frames":14200,"tp":5403477,"fp":851,"fn":128611,"precision":0.9998,"recall":0.9768,"f1_micro":0.9882,"f1_macro_cluttered":0.9395,"clutter_removed_pct":64.91,"raw_bbox_median_rel_err":0.0,"cln_bbox_median_rel_err":0.0,"raw_bbox_mean_scale_ratio":1.075,"cln_bbox_mean_scale_ratio":1.023},"snow":{"n_frames":14200,"tp":4350611,"fp":25284,"fn":92257,"precision":0.9942,"recall":0.9792,"f1_micro":0.9867,"f1_macro_cluttered":0.9241,"clutter_removed_pct":97.13,"raw_bbox_median_rel_err":0.9338,"cln_bbox_median_rel_err":0.0162,"raw_bbox_mean_scale_ratio":2.122,"cln_bbox_mean_scale_ratio":1.337}},"adverse_weather_combined":{"n_frames":42600,"tp":12194703,"fp":64437,"fn":277056,"precision":0.9947,"recall":0.9778,"f1_micro":0.9862,"f1_macro_cluttered":0.9265,"clutter_removed_pct":97.13,"raw_bbox_median_rel_err":0.9198,"cln_bbox_median_rel_err":0.0134,"raw_bbox_mean_scale_ratio":2.131,"cln_bbox_mean_scale_ratio":1.316},"feature_cols":["n_clean","n_raw","clean_ratio","log_n_clean","range_m","log_range_m","norm_return_r2","log_norm_return_r2","az_span_deg","el_span_deg","ang_area_deg2","pts_per_deg2","dx","dy","dz","dim_max","dim_mid","dim_min","diag_m","horiz_span_m","bbox_vol_m3","aspect_max_mid","aspect_max_min","aspect_mid_min","vol_density","iqr_x","iqr_y","iqr_z","eig1","eig2","eig3","linearity","planarity","scattering","omnivariance","anisotropy","eigenentropy","std_r","std_z","int_mean","int_std","int_p25","int_p50","int_p75","int_p90","int_max"]},"benchmark_a_standard":{"tier1_10":{"class_group":{"pnine":{"acc":0.9395,"macro_f1":0.9137,"n":4216},"gap":{"acc":0.963,"macro_f1":0.9493,"n":4216},"delta_pp":2.35,"n_classes":2},"airframe_category":{"pnine":{"acc":0.9281,"macro_f1":0.8582,"n":4216},"gap":{"acc":0.9526,"macro_f1":0.9157,"n":4216},"delta_pp":2.45,"n_classes":4},"drone_id":{"pnine":{"acc":0.6399,"macro_f1":0.6151,"n":4216,"top3":0.8843},"gap":{"acc":0.6852,"macro_f1":0.6736,"n":4216,"top3":0.9239},"delta_pp":4.53,"n_classes":10}},"tier12_29":{"class_group":{"pnine":{"acc":0.9714,"macro_f1":0.9541,"n":16512},"gap":{"acc":0.9824,"macro_f1":0.9717,"n":16512},"delta_pp":1.1,"n_classes":2},"airframe_category":{"pnine":{"acc":0.8602,"macro_f1":0.7941,"n":16512},"gap":{"acc":0.9208,"macro_f1":0.8776,"n":16512},"delta_pp":6.06,"n_classes":13},"drone_id":{"pnine":{"acc":0.7751,"macro_f1":0.7403,"n":16512,"top3":0.9321},"gap":{"acc":0.8448,"macro_f1":0.8115,"n":16512,"top3":0.9524},"delta_pp":6.97,"n_classes":29}},"full_71":{"class_group":{"pnine":{"acc":0.9167,"macro_f1":0.8723,"n":38000},"gap":{"acc":0.9347,"macro_f1":0.903,"n":38000},"delta_pp":1.8,"n_classes":2},"airframe_category":{"pnine":{"acc":0.7296,"macro_f1":0.6837,"n":38000},"gap":{"acc":0.8164,"macro_f1":0.789,"n":38000},"delta_pp":8.68,"n_classes":18},"drone_id":{"pnine":{"acc":0.571,"macro_f1":0.5179,"n":38000,"top3":0.7605},"gap":{"acc":0.6701,"macro_f1":0.6198,"n":38000,"top3":0.8199},"delta_pp":9.91,"n_classes":71}},"unique_70":{"drone_id_70":{"pnine":{"acc":0.5876,"macro_f1":0.5254,"n":38000,"top3":0.7628},"gap":{"acc":0.6882,"macro_f1":0.629,"n":38000,"top3":0.821},"delta_pp":10.06,"n_classes":70}},"dist_curve_71":[{"distance_m":10,"n":2485,"pnine":0.794,"gap":0.9135},{"distance_m":20,"n":2485,"pnine":0.7356,"gap":0.864},{"distance_m":30,"n":2473,"pnine":0.6668,"gap":0.7825},{"distance_m":40,"n":2441,"pnine":0.626,"gap":0.7136},{"distance_m":50,"n":2389,"pnine":0.5785,"gap":0.6517},{"distance_m":60,"n":2321,"pnine":0.5657,"gap":0.645},{"distance_m":70,"n":2284,"pnine":0.5412,"gap":0.6362},{"distance_m":80,"n":2229,"pnine":0.5321,"gap":0.6276},{"distance_m":90,"n":2120,"pnine":0.5146,"gap":0.6184},{"distance_m":100,"n":2015,"pnine":0.5191,"gap":0.6109},{"distance_m":110,"n":1925,"pnine":0.5319,"gap":0.6208},{"distance_m":120,"n":1831,"pnine":0.5096,"gap":0.6079},{"distance_m":130,"n":1736,"pnine":0.5109,"gap":0.6238},{"distance_m":140,"n":1626,"pnine":0.5338,"gap":0.6187},{"distance_m":150,"n":1518,"pnine":0.5086,"gap":0.6054},{"distance_m":160,"n":1437,"pnine":0.4934,"gap":0.6006},{"distance_m":170,"n":1312,"pnine":0.4954,"gap":0.6098},{"distance_m":180,"n":1205,"pnine":0.4938,"gap":0.5934},{"distance_m":190,"n":1139,"pnine":0.489,"gap":0.5645},{"distance_m":200,"n":1029,"pnine":0.4568,"gap":0.5666}],"weather_curve_71":[{"environment":"clear_night","n":5966,"pnine":0.6582,"gap":0.7057},{"environment":"overcast","n":5948,"pnine":0.6313,"gap":0.6984},{"environment":"clear_day","n":5960,"pnine":0.5842,"gap":0.6867},{"environment":"light_rain","n":5633,"pnine":0.5138,"gap":0.687},{"environment":"fog","n":4309,"pnine":0.5085,"gap":0.5969},{"environment":"heavy_rain","n":5147,"pnine":0.5238,"gap":0.6425},{"environment":"snow","n":5037,"pnine":0.5464,"gap":0.6464}]},"benchmark_b_unseen_weather":{"tier1_10":{"class_group":{"pnine":{"acc":0.9193,"macro_f1":0.8942,"n":1462},"gap":{"acc":0.9254,"macro_f1":0.9052,"n":1462},"delta_pp":0.61,"n_classes":2},"airframe_category":{"pnine":{"acc":0.8283,"macro_f1":0.6347,"n":1462},"gap":{"acc":0.8632,"macro_f1":0.7432,"n":1462},"delta_pp":3.49,"n_classes":4},"drone_id":{"pnine":{"acc":0.5109,"macro_f1":0.4471,"n":1462,"top3":0.7715},"gap":{"acc":0.5253,"macro_f1":0.4795,"n":1462,"top3":0.7934},"delta_pp":1.44,"n_classes":10}},"tier12_29":{"class_group":{"pnine":{"acc":0.9421,"macro_f1":0.8844,"n":6481},"gap":{"acc":0.9681,"macro_f1":0.9409,"n":6481},"delta_pp":2.6,"n_classes":2},"airframe_category":{"pnine":{"acc":0.339,"macro_f1":0.2701,"n":6481},"gap":{"acc":0.6291,"macro_f1":0.5645,"n":6481},"delta_pp":29.01,"n_classes":13},"drone_id":{"pnine":{"acc":0.2135,"macro_f1":0.2011,"n":6481,"top3":0.4721},"gap":{"acc":0.4789,"macro_f1":0.4555,"n":6481,"top3":0.7675},"delta_pp":26.54,"n_classes":29}},"full_71":{"class_group":{"pnine":{"acc":0.8694,"macro_f1":0.7686,"n":14493},"gap":{"acc":0.9013,"macro_f1":0.8428,"n":14493},"delta_pp":3.19,"n_classes":2},"airframe_category":{"pnine":{"acc":0.3316,"macro_f1":0.2341,"n":14493},"gap":{"acc":0.5335,"macro_f1":0.4668,"n":14493},"delta_pp":20.19,"n_classes":18},"drone_id":{"pnine":{"acc":0.109,"macro_f1":0.0972,"n":14493,"top3":0.2479},"gap":{"acc":0.3376,"macro_f1":0.3054,"n":14493,"top3":0.5608},"delta_pp":22.86,"n_classes":71}},"by_weather_71":[{"environment":"heavy_rain","n":5147,"pnine":0.1078,"gap":0.353},{"environment":"fog","n":4309,"pnine":0.1028,"gap":0.2462},{"environment":"snow","n":5037,"pnine":0.1155,"gap":0.4}],"by_distance_71":[{"distance_m":10,"n":1065,"pnine":0.0592,"gap":0.5756},{"distance_m":20,"n":1065,"pnine":0.0836,"gap":0.5343},{"distance_m":30,"n":1055,"pnine":0.0863,"gap":0.4427},{"distance_m":40,"n":1031,"pnine":0.0786,"gap":0.3705},{"distance_m":50,"n":1003,"pnine":0.0907,"gap":0.3669},{"distance_m":60,"n":985,"pnine":0.0995,"gap":0.3472},{"distance_m":70,"n":956,"pnine":0.0973,"gap":0.3473},{"distance_m":80,"n":929,"pnine":0.098,"gap":0.3337},{"distance_m":90,"n":857,"pnine":0.1074,"gap":0.3127},{"distance_m":100,"n":784,"pnine":0.1046,"gap":0.2985},{"distance_m":110,"n":720,"pnine":0.1264,"gap":0.2833},{"distance_m":120,"n":645,"pnine":0.1395,"gap":0.2837},{"distance_m":130,"n":586,"pnine":0.1246,"gap":0.2423},{"distance_m":140,"n":525,"pnine":0.1352,"gap":0.2552},{"distance_m":150,"n":467,"pnine":0.1542,"gap":0.1991},{"distance_m":160,"n":440,"pnine":0.1795,"gap":0.2045},{"distance_m":170,"n":393,"pnine":0.1781,"gap":0.1501},{"distance_m":180,"n":356,"pnine":0.1545,"gap":0.1152},{"distance_m":190,"n":337,"pnine":0.1602,"gap":0.1039},{"distance_m":200,"n":294,"pnine":0.1837,"gap":0.0918}],"clear_day_ref_71":{"pnine":0.5792,"gap":0.6904,"n":5960}},"benchmark_c_multiframe":{"k1_single":{"overall_acc":0.5822,"by_distance":{"10":0.8667,"20":0.7267,"30":0.6133,"40":0.5552,"50":0.4826,"60":0.5261,"70":0.518,"80":0.5275,"90":0.4739,"100":0.48},"small_by_distance":{"10":0.8667,"20":0.6667,"30":0.5583,"40":0.4979,"50":0.4167,"60":0.4229,"70":0.3899,"80":0.4225,"90":0.3704,"100":0.3895},"mean_clean_pts_by_distance":{"10":410.7,"20":302.1,"30":193.3,"40":126.2,"50":92.0,"60":65.9,"70":54.8,"80":41.4,"90":34.7,"100":27.1},"n_test":2824},"k2_same_pose":{"overall_acc":0.569,"by_distance":{"10":0.8867,"20":0.7133,"30":0.5733,"40":0.56,"50":0.4832,"60":0.4899,"70":0.5102,"80":0.4966,"90":0.4701,"100":0.4857},"small_by_distance":{"10":0.8667,"20":0.675,"30":0.5083,"40":0.525,"50":0.4202,"60":0.4034,"70":0.4274,"80":0.4087,"90":0.3942,"100":0.4182},"mean_clean_pts_by_distance":{"10":821.4,"20":604.2,"30":386.6,"40":251.6,"50":177.9,"60":126.9,"70":103.7,"80":78.0,"90":64.4,"100":48.4},"n_test":1464},"k5_multi_aspect":{"overall_acc":0.6644,"by_distance":{"10":0.9667,"20":0.8,"30":0.6333,"40":0.5,"50":0.6333,"60":0.6333,"70":0.6552,"80":0.6667,"90":0.6333,"100":0.5172},"small_by_distance":{"10":0.9583,"20":0.75,"30":0.5417,"40":0.375,"50":0.5417,"60":0.5417,"70":0.5652,"80":0.5833,"90":0.5833,"100":0.3913},"mean_clean_pts_by_distance":{"10":2153.9,"20":1508.8,"30":987.4,"40":630.3,"50":435.5,"60":311.6,"70":252.7,"80":191.8,"90":143.5,"100":119.3},"n_test":298},"distances":[10,20,30,40,50,60,70,80,90,100],"train_envs":["clear_day","clear_night","light_rain"],"test_envs":["fog","heavy_rain","overcast"]},"top_features_gap":[{"name":"iqr_x","importance":15488},{"name":"iqr_z","importance":13073},{"name":"iqr_y","importance":12815},{"name":"int_std","importance":12605},{"name":"aspect_max_mid","importance":12502},{"name":"norm_return_r2","importance":12092},{"name":"int_p25","importance":12069},{"name":"aspect_mid_min","importance":11520},{"name":"std_r","importance":11515},{"name":"int_p90","importance":11443},{"name":"int_p75","importance":11272},{"name":"pts_per_deg2","importance":11253},{"name":"dy","importance":11065},{"name":"int_p50","importance":10979},{"name":"aspect_max_min","importance":10570}],"demo_cases":[{"id":"wf20_d10_y45_heavy_rain","eval_mode":"unseen_weather","true_drone_id":"wf20","true_model":"WF20","true_group":"ROTORCRAFT","true_category":"MULTIROTOR_QUAD","distance_m":10,"yaw_deg":45,"environment":"heavy_rain","n_raw":155,"n_true_target":132,"n_true_clutter":23,"n_kept":131,"n_removed":24,"den_f1":0.989,"raw_bbox":[2.55,0.68,0.82],"cln_bbox":[0.5,0.52,0.25],"tru_bbox":[0.5,0.52,0.25],"pnine_pred":"mini_harpy","pnine_correct":false,"pnine_top3":[{"drone_id":"mini_harpy","model":"Mini HARPY","prob":0.08},{"drone_id":"roadrunner_m","model":"Roadrunner-M","prob":0.075},{"drone_id":"skylord","model":"SKYLORD","prob":0.062}],"gap_pred":"wf20","gap_correct":true,"gap_top3":[{"drone_id":"wf20","model":"WF20","prob":0.535},{"drone_id":"wf31","model":"WF31","prob":0.354},{"drone_id":"rogue_1","model":"Rogue 1","prob":0.04}],"pts":[[989,16,-2,13,1,1],[967,-9,11,12,1,1],[983,-21,-1,16,1,1],[975,-25,0,17,1,1],[983,-28,-12,6,1,1],[981,12,-13,14,1,1],[954,-11,4,5,1,1],[985,-29,5,9,1,1],[967,-12,-4,12,1,1],[964,-7,3,12,1,1],[978,-23,-2,14,1,1],[977,12,-3,6,1,1],[972,-14,6,6,1,1],[980,4,-8,29,1,1],[967,-1,-7,27,1,1],[966,-1,-12,17,1,1],[986,14,-10,12,1,1],[969,-10,-1,36,1,1],[972,-1,-2,27,1,1],[970,-4,-9,14,1,1],[983,20,4,6,1,1],[990,16,-13,16,1,1],[974,8,-11,14,1,1],[986,13,2,19,1,1],[960,-7,-9,13,1,1],[954,-12,10,6,1,1],[983,-27,-8,13,1,1],[979,-24,2,18,1,1],[979,22,9,6,1,1],[966,0,0,30,1,1],[962,-10,10,5,1,1],[968,-7,-12,15,1,1],[951,-9,-2,11,1,0],[985,7,-2,15,1,1],[978,-18,0,17,1,1],[975,2,0,30,1,1],[974,-27,4,15,1,1],[975,12,9,15,1,1],[985,-27,6,5,1,1],[985,-17,-8,13,1,1],[981,-26,-6,5,1,1],[984,-22,-14,14,1,1],[964,-20,5,10,1,1],[978,6,5,17,1,1],[968,2,-10,14,1,1],[975,-26,1,18,1,1],[980,-24,2,38,1,1],[979,21,5,6,1,1],[985,-27,-1,17,1,1],[964,-9,-8,13,1,1],[978,-18,8,14,1,1],[980,-1,6,5,1,1],[962,-8,-11,14,1,1],[957,-15,9,6,1,1],[967,2,-4,15,1,1],[962,-12,-6,12,1,1],[967,0,-1,24,1,1],[981,-21,-12,15,1,1],[962,-10,11,6,1,1],[983,9,8,19,1,1],[956,-6,-14,15,1,1],[968,-16,-7,28,1,1],[983,8,8,17,1,1],[968,-13,1,15,1,1],[978,6,-6,15,1,1],[963,-6,-2,31,1,1],[987,11,-4,14,1,1],[966,-8,11,13,1,1],[963,-10,-6,26,1,1],[977,0,7,14,1,1],[961,4,10,5,1,0],[956,-1,10,5,1,1],[982,11,-9,14,1,1],[982,-19,-12,15,1,1],[979,-21,-14,15,1,1],[976,-18,6,6,1,1],[981,-25,9,15,1,1],[953,-3,8,6,1,1],[970,9,-10,13,1,1],[964,-4,4,29,1,1],[970,-5,4,37,1,1],[964,-15,-2,12,1,1],[984,-22,-14,14,1,1],[961,-8,1,35,1,1],[980,-27,-4,6,1,1],[960,-16,7,35,1,1],[958,-15,5,7,1,1],[982,11,-12,14,1,1],[976,10,0,19,1,1],[987,4,9,10,1,1],[978,10,4,37,1,1],[961,-6,6,18,1,1],[975,12,5,18,1,1],[974,-2,2,13,1,1],[977,12,-1,18,1,1],[977,3,0,15,1,1],[973,-23,8,5,1,1],[970,-17,6,6,1,1],[976,-24,7,18,1,1],[978,-16,9,6,1,1],[981,13,-4,5,1,1],[991,-26,-8,14,1,1],[981,3,1,13,1,1],[964,-7,7,18,1,1],[961,-12,5,18,1,1],[983,-25,6,5,1,1],[975,-23,-2,16,1,1],[964,-21,7,10,1,1],[977,2,-10,15,1,1],[972,3,1,30,1,1],[988,16,-13,12,1,1],[1001,-3,11,14,1,1],[963,0,3,11,1,1],[967,-5,6,10,1,1],[960,-16,5,5,1,1],[984,-27,-2,21,1,1],[977,3,6,5,1,1],[965,-9,-2,10,1,1],[987,14,-4,15,1,1],[981,-18,-9,15,1,1],[964,-10,-12,4,1,1],[974,16,10,5,1,1],[951,-6,11,5,1,1],[972,-20,5,17,1,1],[982,12,-8,13,1,1],[978,-16,1,13,1,1],[955,-6,7,35,1,1],[980,8,9,17,1,1],[982,14,0,21,1,1],[963,-9,4,40,1,1],[979,1,-6,29,1,1],[971,-26,2,5,1,1],[1033,-31,18,11,0,0],[930,-13,-21,7,0,0],[1000,-29,24,8,0,0],[1076,-1,19,9,0,0],[935,-23,32,1,0,0],[951,12,2,5,0,0],[963,14,-2,0,0,0],[881,22,-12,8,0,0],[872,2,26,2,0,0],[969,-25,1,10,0,1],[1042,30,-16,5,0,0],[878,-14,8,6,0,0],[1038,-9,29,5,0,0],[1014,-9,-16,6,0,0],[894,13,-16,8,0,0],[1020,0,-23,2,0,0],[1026,14,-32,1,0,0],[1054,-38,-17,1,0,0],[896,-3,10,2,0,0],[1126,-21,41,0,0,0],[918,-9,-12,8,0,0],[1066,-33,24,7,0,0],[901,7,-41,11,0,0]]},{"id":"anafi_usa_d10_y45_heavy_rain","eval_mode":"unseen_weather","true_drone_id":"anafi_usa","true_model":"ANAFI USA","true_group":"ROTORCRAFT","true_category":"MULTIROTOR_QUAD","distance_m":10,"yaw_deg":45,"environment":"heavy_rain","n_raw":37,"n_true_target":36,"n_true_clutter":1,"n_kept":35,"n_removed":2,"den_f1":0.986,"raw_bbox":[0.95,0.55,0.3],"cln_bbox":[0.26,0.43,0.24],"tru_bbox":[0.31,0.43,0.28],"pnine_pred":"indago_3","pnine_correct":false,"pnine_top3":[{"drone_id":"indago_3","model":"Indago 3","prob":0.263},{"drone_id":"ninox_40","model":"Ninox 40","prob":0.153},{"drone_id":"rogue_1","model":"Rogue 1","prob":0.103}],"gap_pred":"anafi_usa","gap_correct":true,"gap_top3":[{"drone_id":"anafi_usa","model":"ANAFI USA","prob":0.795},{"drone_id":"micro_uas_unidentified","model":"Micro UAS — unidentified model","prob":0.05},{"drone_id":"ninox_40","model":"Ninox 40","prob":0.043}],"pts":[[984,-4,-5,7,1,1],[994,-6,4,17,1,1],[998,-22,-4,3,1,1],[984,-4,1,6,1,1],[986,2,7,3,1,1],[985,-2,3,6,1,1],[996,-18,9,17,1,1],[1002,-14,3,14,1,1],[996,-25,8,3,1,1],[987,-8,3,17,1,1],[994,-19,-10,8,1,1],[998,10,8,7,1,1],[1012,6,-14,2,1,0],[1003,11,-8,8,1,1],[993,4,3,14,1,1],[998,-20,-7,7,1,1],[993,5,3,14,1,1],[993,1,-3,7,1,1],[989,-12,2,16,1,1],[1001,-21,13,6,1,1],[998,5,0,7,1,1],[1003,-17,1,8,1,1],[998,4,7,19,1,1],[989,-10,8,6,1,1],[1002,17,10,3,1,1],[1001,9,0,8,1,1],[997,-18,14,8,1,1],[1007,14,-4,6,1,1],[1000,6,-2,7,1,1],[981,-6,-10,6,1,1],[997,-21,6,3,1,1],[1006,-26,-3,7,1,1],[990,-9,-5,6,1,1],[986,-3,-3,13,1,1],[994,-3,10,9,1,1],[999,11,6,9,1,1],[1076,-38,15,3,0,0]]},{"id":"dronehunter_d10_y45_heavy_rain","eval_mode":"unseen_weather","true_drone_id":"dronehunter","true_model":"DroneHunter","true_group":"ROTORCRAFT","true_category":"MULTIROTOR_HEXA","distance_m":10,"yaw_deg":45,"environment":"heavy_rain","n_raw":881,"n_true_target":723,"n_true_clutter":158,"n_kept":720,"n_removed":161,"den_f1":0.99,"raw_bbox":[3.83,2.86,2.52],"cln_bbox":[1.26,1.31,0.4],"tru_bbox":[1.26,1.42,0.4],"pnine_pred":"cr500_golden_eagle","pnine_correct":false,"pnine_top3":[{"drone_id":"cr500_golden_eagle","model":"CR500 Golden Eagle","prob":0.166},{"drone_id":"tai_cargo_uav","model":"Cargo UAV","prob":0.125},{"drone_id":"black_eagle_50e","model":"Black Eagle 50E","prob":0.125}],"gap_pred":"dronehunter","gap_correct":true,"gap_top3":[{"drone_id":"dronehunter","model":"DroneHunter","prob":0.935},{"drone_id":"l_pgw_300","model":"L-PGW300","prob":0.007},{"drone_id":"quantix_recon","model":"Quantix Recon","prob":0.005}],"pts":[[983,16,-4,12,1,1],[1003,-17,-15,17,1,1],[959,6,-14,20,1,1],[973,26,-16,20,1,1],[954,1,-21,7,1,1],[952,-12,4,51,1,1],[985,11,5,37,1,1],[993,-30,-12,18,1,1],[972,28,10,18,1,1],[980,38,-17,20,1,1],[974,25,-11,36,1,1],[1030,-25,14,14,1,1],[953,8,-9,7,1,1],[982,-47,1,16,1,1],[974,9,-5,40,1,1],[1000,-26,12,7,1,0],[974,-40,-6,7,1,1],[956,-14,-2,32,1,1],[991,-45,13,12,1,1],[1007,-28,-12,21,1,1],[1023,-8,-20,9,1,0],[965,-46,14,7,1,1],[966,0,-4,14,1,1],[975,-38,3,44,1,1],[970,27,3,34,1,1],[996,40,-14,37,1,1],[977,-40,7,39,1,1],[986,-33,-4,7,1,1],[981,12,5,36,1,1],[967,41,6,17,1,1],[957,-6,-20,8,1,1],[1020,-25,13,15,1,1],[963,30,6,22,1,1],[969,40,-2,7,1,1],[975,26,-18,19,1,1],[955,13,8,7,1,1],[951,1,-18,10,1,1],[993,45,-12,18,1,1],[978,-10,-8,41,1,1],[957,-5,-19,8,1,1],[978,-28,5,8,1,1],[1015,52,-1,22,1,1],[954,-4,11,14,1,1],[972,32,-14,43,1,1],[959,27,15,8,1,1],[972,22,7,16,1,1],[988,44,-14,44,1,1],[960,43,16,8,1,1],[983,-26,0,23,1,1],[948,24,14,8,1,1],[989,-12,-8,15,1,1],[962,31,-4,7,1,1],[981,-35,7,22,1,1],[997,-24,-14,38,1,1],[977,-42,2,47,1,1],[1052,29,15,14,1,1],[965,-6,-21,7,1,1],[980,17,5,16,1,1],[979,-44,2,19,1,1],[952,15,11,8,1,1],[949,-3,4,31,1,1],[993,50,-16,20,1,1],[989,-34,-11,9,1,1],[956,6,-10,8,1,1],[969,2,-6,20,1,1],[986,17,6,17,1,1],[1027,-22,12,21,1,1],[983,-12,-10,14,1,1],[954,-4,-3,14,1,1],[978,3,3,29,1,1],[983,-34,2,36,1,1],[949,0,6,16,1,1],[992,-17,-10,7,1,1],[956,1,-17,18,1,1],[973,-43,4,40,1,1],[998,-25,-16,22,1,1],[982,-33,-3,24,1,1],[962,1,-1,23,1,1],[961,25,15,7,1,1],[981,25,-8,40,1,1],[976,-34,6,23,1,1],[968,43,9,17,1,1],[981,17,-4,13,1,1],[993,38,-8,7,1,1],[957,-6,-12,16,1,1],[965,-5,-20,8,1,1],[974,-9,-10,15,1,1],[1002,22,12,8,1,1],[983,-10,-8,17,1,1],[939,-6,7,7,1,1],[971,28,-2,37,1,1],[957,45,12,13,1,1],[1001,58,-12,19,1,1],[983,-36,0,40,1,1],[989,-34,-10,7,1,1],[992,44,13,17,1,1],[975,43,0,13,1,1],[1006,61,0,25,1,1],[1002,-10,-15,17,1,1],[969,22,-12,43,1,1],[966,39,16,6,1,1],[981,9,-2,38,1,1],[983,19,2,38,1,1],[953,3,-20,8,1,1],[1010,52,-2,7,1,1],[976,22,-1,38,1,1],[964,41,9,18,1,1],[982,-37,8,37,1,1],[943,-6,7,18,1,1],[1000,-41,-17,7,1,1],[1015,58,-1,7,1,1],[951,-20,3,32,1,1],[1008,56,-18,8,1,1],[999,-27,-18,19,1,1],[983,-36,5,46,1,1],[971,-61,12,7,1,1],[956,13,-12,19,1,1],[989,40,-17,19,1,1],[944,30,14,8,1,1],[977,-34,10,33,1,1],[998,-32,-10,8,1,1],[979,6,-6,41,1,1],[949,45,12,8,1,1],[961,15,-9,8,1,1],[979,18,-8,37,1,1],[986,12,5,36,1,1],[971,18,-19,8,1,1],[977,-36,0,37,1,1],[977,18,-1,35,1,1],[994,44,-14,35,1,1],[1005,-24,-11,21,1,1],[959,33,6,43,1,1],[940,2,14,6,1,1],[1001,29,14,8,1,0],[994,48,-10,8,1,1],[1005,-26,-16,16,1,1],[988,-33,-14,42,1,1],[980,10,2,33,1,1],[979,-44,-6,7,1,1],[954,10,-20,8,1,1],[1007,50,2,51,1,1],[1008,-17,-18,9,1,1],[1016,-14,-17,20,1,1],[975,21,0,35,1,1],[949,6,-15,35,1,1],[953,36,8,45,1,1],[968,31,10,20,1,1],[956,-4,1,25,1,1],[1004,56,17,7,1,1],[1000,-33,-13,17,1,1],[976,8,1,37,1,1],[987,-37,-12,8,1,1],[953,8,-10,8,1,1],[990,42,-20,8,1,1],[1004,-7,-13,40,1,1],[1005,-24,-19,8,1,1],[1004,49,-14,41,1,1],[955,0,-4,13,1,1],[957,4,-10,7,1,1],[988,13,-3,39,1,1],[961,14,-19,9,1,1],[1010,-14,-13,37,1,1],[962,11,9,7,1,1],[996,-7,-13,39,1,1],[966,44,5,13,1,1],[1099,-20,79,7,0,0],[929,11,21,4,0,0],[1123,-19,-78,3,0,0],[1096,22,85,3,0,0],[1047,63,53,7,0,0],[905,-1,67,7,0,0],[935,-39,16,7,0,0],[1101,69,-46,10,0,0],[985,56,-44,10,0,0],[1096,31,30,5,0,0],[956,22,49,7,0,0],[1084,-67,52,8,0,0],[1070,-66,52,10,0,0],[1097,50,40,0,0,0],[1173,-46,108,9,0,0],[839,33,49,0,0,0],[1045,-34,-48,9,0,0],[957,-41,2,7,0,0],[1012,-1,-49,0,0,0],[836,27,-20,7,0,0],[1014,11,-25,7,0,0],[932,-16,19,9,0,1],[1100,1,-71,11,0,0],[952,-5,56,8,0,0],[1083,-65,70,7,0,0],[957,-21,-58,4,0,0],[1147,27,-33,4,0,0],[1146,61,-41,8,0,0],[1178,93,-54,4,0,0],[829,13,24,4,0,0],[1002,62,69,6,0,0],[811,-22,8,0,0,0],[1108,-32,-8,0,0,0],[811,24,-18,11,0,0],[1111,-24,56,6,0,0],[1134,40,24,11,0,0],[937,-77,-31,0,0,0],[899,-49,5,2,0,0],[1191,30,-68,4,0,0],[934,1,64,5,0,0],[857,-15,39,1,0,0],[871,-22,-37,10,0,0],[1146,-2,40,3,0,0],[1117,69,-14,1,0,0],[1037,32,57,6,0,0],[950,7,52,0,0,0],[1006,71,1,1,0,0],[1184,20,34,8,0,0],[1145,44,-44,5,0,0],[1022,-52,76,0,0,0],[947,-15,9,5,0,1],[931,32,-14,9,0,0],[978,104,-21,2,0,0],[1075,24,-84,8,0,0],[997,-69,32,8,0,0]]},{"id":"coyote_block_3nk_d10_y45_heavy_rain","eval_mode":"unseen_weather","true_drone_id":"coyote_block_3nk","true_model":"Coyote Block 3NK","true_group":"FIXED_WING","true_category":"TUBE_LAUNCHED_FIXED_WING","distance_m":10,"yaw_deg":45,"environment":"heavy_rain","n_raw":146,"n_true_target":121,"n_true_clutter":25,"n_kept":121,"n_removed":25,"den_f1":0.992,"raw_bbox":[3.62,1.7,1.38],"cln_bbox":[1.0,1.13,0.42],"tru_bbox":[1.0,1.13,0.42],"pnine_pred":"eaglet","pnine_correct":false,"pnine_top3":[{"drone_id":"eaglet","model":"Eaglet","prob":0.131},{"drone_id":"mini_harpy","model":"Mini HARPY","prob":0.105},{"drone_id":"voly_m20","model":"VOLY M20","prob":0.072}],"gap_pred":"coyote_block_3nk","gap_correct":true,"gap_top3":[{"drone_id":"coyote_block_3nk","model":"Coyote Block 3NK","prob":0.907},{"drone_id":"viper","model":"Viper","prob":0.038},{"drone_id":"maus","model":"MAUS","prob":0.016}],"pts":[[984,-14,10,12,1,1],[970,-34,11,17,1,1],[945,-9,-7,6,1,1],[964,-55,19,18,1,1],[954,-8,-1,13,1,1],[952,-46,9,33,1,1],[964,-42,5,34,1,1],[969,3,-7,6,1,1],[1015,23,14,6,1,1],[970,-31,-1,33,1,1],[972,-33,7,31,1,1],[1010,13,9,35,1,1],[951,-6,-6,6,1,1],[961,-24,-9,6,1,1],[965,-54,21,18,1,1],[973,-19,8,31,1,1],[979,-14,10,15,1,1],[1012,15,-3,30,1,1],[962,-40,-13,31,1,1],[958,-40,22,20,1,1],[996,49,12,7,1,1],[959,-46,22,18,1,1],[957,-41,9,37,1,1],[978,-23,6,35,1,1],[1005,-1,14,13,1,1],[996,6,6,34,1,1],[1044,42,2,27,1,1],[1001,34,16,6,1,1],[973,-34,19,16,1,1],[960,-39,-15,16,1,1],[982,-14,11,14,1,1],[1010,17,9,30,1,1],[965,-43,-20,17,1,1],[1015,24,7,13,1,1],[1011,8,15,12,1,1],[1027,30,1,31,1,1],[973,-37,9,18,1,1],[978,-11,7,33,1,1],[957,-4,-2,35,1,1],[998,8,-2,33,1,1],[1046,37,-3,10,1,1],[957,-20,-6,7,1,1],[998,3,8,32,1,1],[1018,18,9,31,1,1],[1013,54,12,17,1,1],[959,-18,-2,26,1,1],[960,-54,8,17,1,1],[1019,15,-4,14,1,1],[1008,14,-3,27,1,1],[978,-15,8,31,1,1],[961,-16,-7,7,1,1],[960,-42,-2,32,1,1],[991,-16,11,13,1,1],[949,-9,-2,30,1,1],[984,-14,10,27,1,1],[1023,17,14,7,1,1],[965,-36,-18,17,1,1],[1032,31,-2,13,1,1],[1012,15,7,31,1,1],[991,-8,6,35,1,1],[1036,34,0,27,1,1],[948,-6,-8,7,1,1],[961,-46,14,32,1,1],[965,-43,-2,34,1,1],[998,38,9,35,1,1],[1037,37,2,34,1,1],[1003,8,5,31,1,1],[974,-34,-17,15,1,1],[994,46,12,6,1,1],[959,-39,-10,30,1,1],[959,-53,-3,32,1,1],[968,-29,6,33,1,1],[959,-40,4,38,1,1],[962,-21,-6,15,1,1],[1000,34,13,7,1,1],[961,-50,2,42,1,1],[1014,25,8,41,1,1],[970,-32,7,32,1,1],[1007,-2,15,10,1,1],[984,-20,14,10,1,1],[962,-4,3,11,1,1],[999,-5,5,34,1,1],[1001,4,4,32,1,1],[980,-20,13,11,1,1],[964,-51,8,18,1,1],[959,-44,-4,36,1,1],[946,-15,-3,37,1,1],[987,-20,12,13,1,1],[949,-4,-3,34,1,1],[952,-54,5,33,1,1],[1009,10,-8,12,1,1],[962,-58,13,16,1,1],[963,-41,18,14,1,1],[954,2,-2,35,1,1],[968,-32,18,19,1,1],[1014,20,13,6,1,1],[956,0,-4,15,1,1],[994,47,9,7,1,1],[958,-56,8,32,1,1],[963,-45,-1,35,1,1],[976,-32,14,16,1,1],[971,-31,-5,15,1,1],[963,1,-1,13,1,1],[1000,41,4,13,1,1],[990,41,9,35,1,1],[1006,30,6,12,1,1],[965,4,-9,8,1,1],[1006,45,7,13,1,1],[1003,5,11,31,1,1],[1042,35,1,33,1,1],[960,1,-2,15,1,1],[964,-48,21,18,1,1],[1026,28,3,35,1,1],[1012,16,6,35,1,1],[994,40,9,34,1,1],[1007,20,6,12,1,1],[946,-10,-5,17,1,1],[962,-40,-18,18,1,1],[1016,44,17,5,1,0],[1001,8,-2,27,1,1],[955,-1,-2,32,1,1],[878,-39,5,3,0,0],[884,49,-31,4,0,0],[967,-33,7,10,0,1],[1168,23,87,6,0,0],[1133,-71,20,0,0,0],[862,-1,-46,4,0,0],[1147,-94,-33,8,0,0],[1109,-28,-51,3,0,0],[1150,15,21,7,0,0],[959,-5,-17,3,0,0],[831,-19,34,1,0,0],[951,14,-4,0,0,0],[889,76,-16,5,0,0],[839,-5,-8,3,0,0],[1152,-44,-49,1,0,0],[996,-44,79,6,0,0],[951,19,55,4,0,0],[1142,40,-31,7,0,0],[1178,-22,-25,9,0,0],[1031,39,-25,8,0,0],[848,1,-1,1,0,0],[1157,54,-37,2,0,0],[1045,-25,-28,4,0,0],[962,32,51,8,0,0],[1193,31,-18,10,0,0]]},{"id":"kargu_d10_y90_snow","eval_mode":"unseen_weather","true_drone_id":"kargu","true_model":"KARGU","true_group":"ROTORCRAFT","true_category":"MULTIROTOR_QUAD","distance_m":10,"yaw_deg":90,"environment":"snow","n_raw":130,"n_true_target":105,"n_true_clutter":25,"n_kept":91,"n_removed":39,"den_f1":0.929,"raw_bbox":[3.03,1.11,1.26],"cln_bbox":[0.48,0.71,0.26],"tru_bbox":[0.77,0.89,0.29],"pnine_pred":"black_eagle_25e","pnine_correct":false,"pnine_top3":[{"drone_id":"black_eagle_25e","model":"Black Eagle 25E","prob":0.175},{"drone_id":"maus","model":"MAUS","prob":0.068},{"drone_id":"roadrunner_m","model":"Roadrunner-M","prob":0.059}],"gap_pred":"kargu","gap_correct":true,"gap_top3":[{"drone_id":"kargu","model":"KARGU","prob":0.943},{"drone_id":"grom_thunder","model":"GROM / Thunder","prob":0.018},{"drone_id":"ch_817","model":"CH-817","prob":0.008}],"pts":[[977,-18,-5,36,1,1],[1026,5,-11,6,1,0],[976,12,1,6,1,1],[1028,22,-11,6,1,0],[1029,5,-11,6,1,0],[980,-4,3,38,1,1],[968,-27,12,13,1,1],[987,-3,-3,38,1,1],[984,1,0,12,1,1],[980,20,11,15,1,1],[1004,-8,14,6,1,0],[976,-22,-8,6,1,1],[980,-33,-4,20,1,1],[996,-17,13,6,1,1],[972,-14,14,7,1,1],[967,5,9,14,1,1],[975,-26,-8,6,1,1],[983,-13,0,13,1,1],[984,-24,-1,20,1,1],[965,-29,11,13,1,1],[980,1,0,13,1,1],[979,-20,10,10,1,1],[970,-18,16,6,1,1],[976,14,-9,6,1,1],[989,-10,-10,7,1,1],[982,19,14,10,1,1],[984,-31,15,8,1,1],[979,10,9,36,1,1],[979,29,16,6,1,1],[988,-17,-7,7,1,1],[977,-8,-6,43,1,1],[1025,8,-12,6,1,0],[1017,-30,-10,7,1,0],[984,11,0,6,1,1],[981,-31,-6,7,1,1],[964,10,14,6,1,1],[977,-18,-9,6,1,1],[989,8,4,32,1,1],[984,-24,13,13,1,1],[1012,-41,10,13,1,1],[983,13,-5,35,1,1],[1040,-30,-12,6,1,0],[986,-18,3,12,1,1],[980,-32,2,6,1,1],[976,-10,-8,6,1,1],[978,-8,-6,39,1,1],[974,-19,1,13,1,1],[988,-14,0,38,1,1],[972,-47,14,6,1,0],[988,-21,6,27,1,1],[984,-36,6,11,1,1],[980,-5,0,13,1,1],[983,-13,3,12,1,1],[972,11,8,41,1,1],[977,8,-2,20,1,1],[985,-20,3,12,1,1],[980,0,7,12,1,1],[978,19,5,30,1,1],[974,-30,15,9,1,1],[1028,24,-3,6,1,0],[994,-13,3,13,1,1],[985,-6,3,43,1,1],[975,10,-4,44,1,1],[966,-24,-6,34,1,1],[976,13,-6,35,1,1],[976,-28,10,32,1,1],[987,-5,-4,38,1,1],[973,-18,8,14,1,1],[984,-27,13,14,1,1],[1019,26,5,7,1,0],[978,8,-7,6,1,1],[993,-8,7,11,1,1],[965,-17,-6,40,1,1],[983,0,-8,6,1,1],[982,17,-1,17,1,1],[973,-18,16,7,1,1],[969,-24,17,6,1,1],[987,-10,-10,7,1,1],[1033,26,-3,5,1,0],[981,8,-6,36,1,1],[965,-21,13,7,1,1],[1031,-52,8,6,1,0],[983,22,-5,16,1,1],[970,-5,13,6,1,1],[983,-35,-2,20,1,1],[972,-34,8,13,1,1],[977,-20,4,31,1,1],[981,-29,-6,20,1,1],[978,-20,7,7,1,1],[975,18,-3,20,1,1],[1021,-42,15,7,1,0],[983,8,9,22,1,1],[983,15,4,34,1,1],[967,37,12,7,1,0],[973,-9,-8,6,1,1],[978,22,-7,6,1,1],[972,-43,9,6,1,1],[979,8,-1,18,1,1],[984,14,-8,6,1,1],[981,22,12,11,1,1],[985,-6,4,36,1,1],[978,16,-1,16,1,1],[992,-19,10,14,1,1],[974,-25,1,6,1,1],[983,-15,2,13,1,1],[858,-34,-27,8,0,0],[1026,36,-8,1,0,0],[836,20,-22,9,0,0],[989,-39,33,10,0,0],[1091,14,-41,4,0,0],[1039,33,44,6,0,0],[1139,-43,-33,7,0,0],[846,1,-17,11,0,0],[959,43,29,0,0,0],[1066,32,-35,8,0,0],[913,-13,0,5,0,0],[986,1,22,6,0,0],[1069,-60,-8,9,0,0],[1042,46,51,4,0,0],[1001,-3,-23,6,0,0],[1101,-10,-46,10,0,0],[935,-64,-22,3,0,0],[1119,5,78,11,0,0],[839,11,42,11,0,0],[847,36,-30,9,0,0],[1098,-6,81,0,0,0],[838,-44,-6,3,0,0],[890,12,-28,0,0,0],[877,23,28,7,0,0],[865,-25,-32,9,0,0]]},{"id":"indago_3_d20_y45_fog","eval_mode":"unseen_weather","true_drone_id":"indago_3","true_model":"Indago 3","true_group":"ROTORCRAFT","true_category":"MULTIROTOR_QUAD","distance_m":20,"yaw_deg":45,"environment":"fog","n_raw":15,"n_true_target":13,"n_true_clutter":2,"n_kept":13,"n_removed":2,"den_f1":1.0,"raw_bbox":[1.78,1.14,0.64],"cln_bbox":[0.45,0.75,0.2],"tru_bbox":[0.45,0.75,0.2],"pnine_pred":"maus","pnine_correct":false,"pnine_top3":[{"drone_id":"maus","model":"MAUS","prob":0.111},{"drone_id":"viper","model":"Viper","prob":0.101},{"drone_id":"indago_3","model":"Indago 3","prob":0.078}],"gap_pred":"anafi_usa","gap_correct":false,"gap_top3":[{"drone_id":"anafi_usa","model":"ANAFI USA","prob":0.679},{"drone_id":"pegasus_mini","model":"Pegasus Mini","prob":0.182},{"drone_id":"coyote_block_3nk","model":"Coyote Block 3NK","prob":0.043}],"pts":[[2009,34,-13,9,1,1],[2000,16,-24,9,1,1],[1990,11,-25,10,1,1],[1996,-18,-21,10,1,1],[2012,-35,-16,9,1,1],[2018,-27,-26,8,1,1],[1977,2,-8,8,1,1],[2017,-31,-15,8,1,1],[2022,40,-22,8,1,1],[2020,34,-23,10,1,1],[2008,-34,-22,8,1,1],[2012,39,-13,3,1,1],[1987,-16,-6,9,1,1],[2035,-71,-38,6,0,0],[1857,44,25,1,0,0]]},{"id":"shark_d30_y45_heavy_rain","eval_mode":"unseen_weather","true_drone_id":"shark","true_model":"SHARK-D UAV","true_group":"FIXED_WING","true_category":"TWIN_BOOM_FIXED_WING","distance_m":30,"yaw_deg":45,"environment":"heavy_rain","n_raw":221,"n_true_target":185,"n_true_clutter":36,"n_kept":182,"n_removed":39,"den_f1":0.986,"raw_bbox":[5.84,3.84,4.36],"cln_bbox":[1.96,2.7,0.9],"tru_bbox":[2.72,2.99,0.9],"pnine_pred":"sparrowhawk","pnine_correct":false,"pnine_top3":[{"drone_id":"sparrowhawk","model":"Sparrowhawk","prob":0.175},{"drone_id":"rhaegal_rg1","model":"Rhaegal RG-1","prob":0.138},{"drone_id":"yfq_44a","model":"YFQ-44A","prob":0.138}],"gap_pred":"shark","gap_correct":true,"gap_top3":[{"drone_id":"shark","model":"SHARK-D UAV","prob":0.457},{"drone_id":"anshar","model":"Anshar","prob":0.384},{"drone_id":"voly_m20","model":"VOLY M20","prob":0.102}],"pts":[[2901,11,9,36,1,1],[2883,-9,39,17,1,1],[2918,32,7,29,1,1],[2885,-9,20,17,1,1],[2891,-71,57,6,1,1],[2897,73,13,36,1,1],[2878,-12,24,15,1,1],[2961,9,-12,34,1,1],[2914,26,20,16,1,1],[2951,-71,16,36,1,1],[2874,-55,32,15,1,1],[2871,102,4,6,1,1],[2967,19,-19,15,1,1],[2919,-100,46,18,1,1],[2899,69,4,13,1,1],[2959,-65,12,33,1,1],[2897,64,5,14,1,1],[2890,-76,53,7,1,1],[2935,-122,54,7,1,1],[2876,-8,16,32,1,1],[2874,-50,20,6,1,1],[2899,65,16,6,1,1],[2996,56,-29,17,1,1],[2878,-14,56,17,1,1],[2868,101,21,7,1,1],[2876,-10,22,18,1,1],[2908,57,12,31,1,1],[2882,0,43,18,1,1],[2929,36,6,30,1,1],[2940,-91,10,33,1,1],[2874,-22,33,33,1,1],[2897,-2,48,17,1,1],[2984,57,-28,18,1,1],[2865,-33,-5,16,1,1],[2936,-122,23,6,1,1],[2862,-26,21,32,1,1],[3006,-1,-33,15,1,1],[2913,26,-7,29,1,1],[2849,124,-1,7,1,1],[2858,-35,5,14,1,1],[2876,-55,44,16,1,1],[2880,-59,43,15,1,1],[2904,17,8,34,1,1],[2930,44,-8,31,1,1],[3108,-140,17,15,1,0],[2933,37,16,15,1,1],[2982,26,-17,14,1,1],[2978,41,-19,18,1,1],[2864,140,-4,6,1,1],[2891,-1,49,17,1,1],[3005,-1,-32,18,1,1],[2985,54,-15,15,1,1],[2981,22,-21,12,1,1],[2864,-21,23,16,1,1],[2923,50,14,34,1,1],[2942,-74,21,18,1,1],[2914,44,13,35,1,1],[2933,-114,42,14,1,1],[2851,126,30,7,1,1],[2873,-30,46,17,1,1],[2876,-59,13,33,1,1],[2847,112,17,6,1,1],[2937,-116,16,15,1,1],[2892,-75,46,16,1,1],[2878,-8,9,39,1,1],[2992,60,-18,15,1,1],[2900,68,-4,13,1,1],[2942,-81,-7,17,1,1],[2913,22,-7,32,1,1],[2931,-107,29,6,1,1],[2883,82,15,17,1,1],[2914,-95,22,13,1,1],[2863,143,1,6,1,1],[2869,-53,2,6,1,1],[2869,-22,32,17,1,1],[2972,32,-29,17,1,1],[2917,30,26,18,1,1],[2916,34,4,35,1,1],[2914,-98,41,33,1,1],[2874,92,-5,6,1,1],[2919,-105,36,19,1,1],[2920,44,1,10,1,1],[2852,-33,29,29,1,1],[2884,83,14,32,1,1],[2860,-43,31,5,1,1],[2999,66,-22,15,1,1],[2882,-1,30,15,1,1],[2948,-25,-17,30,1,1],[2845,127,-5,7,1,1],[2899,-85,21,7,1,1],[2862,-34,39,34,1,1],[2922,-96,-3,17,1,1],[2861,-26,-3,31,1,1],[2917,28,29,19,1,1],[3022,-12,-27,16,1,1],[2837,125,21,7,1,1],[2901,70,-2,13,1,1],[2922,-109,32,16,1,1],[2882,90,24,7,1,1],[2862,-27,21,29,1,1],[2869,-59,28,6,1,1],[2875,-14,-8,16,1,1],[2907,21,23,16,1,1],[2866,-43,2,15,1,1],[2898,-81,51,6,1,1],[2939,-122,45,15,1,1],[2935,-92,6,31,1,1],[2958,-19,-17,10,1,0],[2933,-117,24,6,1,1],[2854,113,11,36,1,1],[2921,29,25,15,1,1],[2886,-7,20,17,1,1],[2844,118,-4,6,1,1],[2938,-125,33,15,1,1],[2973,37,-21,18,1,1],[2899,67,5,14,1,1],[2872,-11,16,33,1,1],[2884,-4,6,31,1,1],[2947,-85,7,28,1,1],[2889,-2,11,31,1,1],[2864,-35,53,17,1,1],[2872,-14,-9,15,1,1],[2853,-31,30,32,1,1],[3110,-138,22,6,1,0],[2849,-35,19,32,1,1],[2856,-30,26,35,1,1],[2897,13,0,37,1,1],[2907,-95,32,12,1,1],[2945,-88,-6,18,1,1],[2898,13,7,36,1,1],[2857,-26,56,17,1,1],[2894,10,9,35,1,1],[2896,5,5,33,1,1],[2919,33,12,32,1,1],[2890,4,15,29,1,1],[3033,76,-18,12,1,1],[2895,9,22,17,1,1],[2860,137,27,7,1,1],[2923,33,8,30,1,1],[2920,59,19,8,1,1],[2983,27,-23,14,1,1],[2874,97,30,6,1,1],[2859,-30,21,32,1,1],[2864,140,26,6,1,1],[2924,27,-9,34,1,1],[2888,78,24,7,1,1],[2865,-39,-9,5,1,1],[2887,73,-4,6,1,1],[2916,27,24,18,1,1],[2881,88,4,6,1,1],[2954,-71,-4,18,1,1],[2912,23,8,36,1,1],[2876,-18,55,16,1,1],[2978,49,-11,28,1,1],[2882,-2,-2,31,1,1],[2923,39,-9,31,1,1],[2982,25,-22,12,1,1],[2937,-120,38,17,1,1],[2925,-108,33,13,1,1],[2971,13,-22,12,1,1],[2973,12,-15,30,1,1],[2942,-86,-2,16,1,1],[2925,-98,34,32,1,1],[2901,18,0,34,1,1],[2887,-11,43,16,1,1],[2805,-34,5,4,0,0],[3052,109,92,11,0,0],[3083,-90,-60,5,0,0],[2756,-48,20,4,0,0],[2880,-86,-6,6,0,0],[3009,-75,-158,6,0,0],[2795,-53,21,10,0,0],[2941,154,-16,9,0,0],[3221,-66,-160,4,0,0],[3037,174,49,7,0,0],[2914,-176,-7,6,0,0],[3042,16,110,4,0,0],[2882,-1,30,5,0,1],[2772,-108,39,7,0,0],[3038,-210,5,0,0,0],[3180,118,47,3,0,0],[3190,42,148,10,0,0],[3040,110,134,9,0,0],[2990,33,72,2,0,0],[3063,95,-186,3,0,0],[2770,-141,108,1,0,0],[2995,152,60,5,0,0],[3186,14,250,9,0,0],[3224,-52,123,10,0,0],[2717,-79,-2,1,0,0],[2867,22,49,9,0,0],[2711,-107,-51,2,0,0],[2753,-140,-68,10,0,0],[2731,-107,95,9,0,0],[2844,-185,26,3,0,0],[3044,-110,-42,0,0,0],[3287,-194,114,1,0,0],[2703,118,-1,4,0,0],[2831,36,15,9,0,0],[3052,-156,-17,2,0,0],[2912,138,-109,9,0,0]]},{"id":"shark_d50_y45_fog","eval_mode":"unseen_weather","true_drone_id":"shark","true_model":"SHARK-D UAV","true_group":"FIXED_WING","true_category":"TWIN_BOOM_FIXED_WING","distance_m":50,"yaw_deg":45,"environment":"fog","n_raw":54,"n_true_target":45,"n_true_clutter":9,"n_kept":45,"n_removed":9,"den_f1":1.0,"raw_bbox":[4.26,3.96,2.79],"cln_bbox":[1.95,2.62,1.11],"tru_bbox":[1.95,2.62,1.11],"pnine_pred":"asn_301","pnine_correct":false,"pnine_top3":[{"drone_id":"asn_301","model":"ASN-301","prob":0.102},{"drone_id":"black_eagle_50e","model":"Black Eagle 50E","prob":0.096},{"drone_id":"vbat_128","model":"V-BAT 128","prob":0.092}],"gap_pred":"anshar","gap_correct":false,"gap_top3":[{"drone_id":"anshar","model":"Anshar","prob":0.76},{"drone_id":"eaglet","model":"Eaglet","prob":0.109},{"drone_id":"vbat_128","model":"V-BAT 128","prob":0.025}],"pts":[[4950,-129,31,13,1,1],[4903,20,-19,34,1,1],[4898,16,17,14,1,1],[4867,-28,59,17,1,1],[4972,6,-31,14,1,1],[4906,18,29,16,1,1],[4969,-134,-1,15,1,1],[4916,-91,27,34,1,1],[4940,-119,36,15,1,1],[4875,-19,-25,14,1,1],[4901,17,25,15,1,1],[4913,25,11,18,1,1],[4894,2,5,33,1,1],[4876,-13,31,17,1,1],[4902,12,15,17,1,1],[4856,-32,20,33,1,1],[4876,-49,34,29,1,1],[4952,-131,45,15,1,1],[4970,44,-45,16,1,1],[4867,-25,25,31,1,1],[4878,-11,63,18,1,1],[4940,-97,1,17,1,1],[4899,21,7,33,1,1],[5017,7,-48,16,1,1],[4844,126,6,31,1,1],[4925,46,2,32,1,1],[4914,20,-4,36,1,1],[4969,87,-26,15,1,1],[4921,36,3,31,1,1],[4891,-65,28,15,1,1],[4852,-36,43,15,1,1],[4941,-116,7,17,1,1],[4929,-94,0,17,1,1],[4947,-123,8,13,1,1],[4874,-50,30,15,1,1],[4961,-130,31,18,1,1],[4982,16,-36,12,1,1],[4886,75,0,13,1,1],[4888,6,-8,29,1,1],[4880,-64,39,15,1,1],[5039,-20,-46,15,1,1],[4895,10,41,19,1,1],[4968,-136,-3,16,1,1],[4934,50,-26,15,1,1],[4910,29,13,17,1,1],[4908,192,-60,11,0,0],[5142,198,0,9,0,0],[4818,-123,133,9,0,0],[4716,-142,-93,2,0,0],[5021,103,-127,3,0,0],[4731,-197,19,5,0,0],[4900,12,-147,11,0,0],[5008,-141,-115,4,0,0],[4914,28,102,11,0,0]]},{"id":"mq9b_d30_y45_snow","eval_mode":"unseen_weather","true_drone_id":"mq9b","true_model":"MQ-9B SkyGuardian","true_group":"FIXED_WING","true_category":"MALE_FIXED_WING","distance_m":30,"yaw_deg":45,"environment":"snow","n_raw":2613,"n_true_target":1972,"n_true_clutter":641,"n_kept":1951,"n_removed":662,"den_f1":0.993,"raw_bbox":[26.98,32.0,30.78],"cln_bbox":[15.63,16.07,2.73],"tru_bbox":[15.63,16.44,2.73],"pnine_pred":"wz_7_guizhou","pnine_correct":false,"pnine_top3":[{"drone_id":"wz_7_guizhou","model":"WZ-7 / Soar Dragon","prob":0.55},{"drone_id":"rq4_global_hawk","model":"RQ-4 Global Hawk","prob":0.3},{"drone_id":"ravn_x","model":"Ravn X","prob":0.037}],"gap_pred":"mq25a_stingray","gap_correct":false,"gap_top3":[{"drone_id":"mq25a_stingray","model":"MQ-25A Stingray","prob":0.392},{"drone_id":"mq9b_seaguardian","model":"MQ-9B SeaGuardian","prob":0.17},{"drone_id":"cloud_shadow","model":"Cloud Shadow Stealth UAV","prob":0.149}],"pts":[[2750,-394,28,18,1,1],[2446,408,-34,8,1,1],[2885,-35,-49,51,1,1],[2636,-325,-74,18,1,1],[2768,102,-26,9,1,1],[2767,98,-46,51,1,1],[3104,-149,-82,46,1,1],[2708,-236,-23,35,1,1],[2530,-196,58,37,1,1],[2614,-237,-13,19,1,1],[2599,-383,-23,48,1,1],[2742,-396,23,37,1,1],[2842,-81,-32,43,1,1],[2488,372,-36,8,1,1],[2504,-154,125,17,1,1],[2492,369,-58,10,1,1],[3116,-150,-102,22,1,1],[2768,-164,-44,46,1,1],[2735,-442,53,36,1,1],[2747,-188,-44,41,1,1],[2547,-336,-32,36,1,1],[2652,-435,-28,21,1,1],[2552,-257,11,37,1,1],[2647,-288,-63,17,1,1],[2853,24,-29,18,1,1],[2799,144,-119,22,1,1],[2808,-130,-58,15,1,1],[2511,343,-63,7,1,1],[2525,-164,76,20,1,1],[2466,391,-58,9,1,1],[2777,-420,61,20,1,1],[2532,-256,27,45,1,1],[2871,6,-36,18,1,1],[2554,-165,60,20,1,1],[2864,-94,-11,11,1,1],[2534,-316,3,17,1,1],[2833,178,-121,21,1,1],[2510,-139,104,20,1,1],[2818,123,-71,24,1,1],[2854,15,-56,16,1,1],[2514,359,-40,54,1,1],[2801,-140,-59,15,1,1],[2677,189,-25,9,1,1],[2816,51,-51,48,1,1],[2883,-34,-33,37,1,1],[2470,389,-44,47,1,1],[3102,-148,-97,24,1,1],[2843,30,-50,41,1,1],[2765,106,-27,8,1,1],[2830,-108,-19,15,1,1],[2588,-380,-74,18,1,1],[2831,42,-37,20,1,1],[2637,223,-40,49,1,1],[2574,-341,-46,41,1,1],[2560,-191,40,17,1,1],[2842,-80,-34,41,1,1],[2809,-130,-60,14,1,1],[2829,-109,-18,15,1,1],[3115,-178,-92,21,1,1],[2834,108,-81,23,1,1],[2582,286,-35,10,1,1],[2492,-278,55,20,1,1],[2176,674,-54,9,1,1],[2468,-257,64,39,1,1],[2517,-142,96,20,1,1],[2566,-389,-6,41,1,1],[2600,-224,1,20,1,1],[2728,-482,67,39,1,1],[2509,353,-60,9,1,1],[3196,217,-17,10,1,0],[2750,-176,-40,48,1,1],[2852,19,-53,19,1,1],[2163,677,-60,7,1,1],[2574,282,-42,49,1,1],[2644,217,-59,20,1,1],[2530,332,-36,8,1,1],[2913,-24,-60,18,1,1],[2495,-189,77,40,1,1],[2508,-187,76,36,1,1],[2816,-507,139,21,1,1],[2596,-382,-71,20,1,1],[2610,-244,-12,19,1,1],[2448,-208,104,40,1,1],[2952,14,-19,14,1,1],[2571,-292,-19,32,1,1],[2719,-222,-29,41,1,1],[2807,-465,109,35,1,1],[2867,19,-60,18,1,1],[2772,-542,98,19,1,1],[2707,-418,16,36,1,1],[2710,163,-26,10,1,1],[2512,-198,75,41,1,1],[2883,-42,-55,36,1,1],[2743,121,-48,43,1,1],[2609,-241,-12,18,1,1],[2606,-290,-42,37,1,1],[2573,-355,-25,37,1,1],[2767,-173,-26,41,1,1],[2791,-152,-15,12,1,1],[2777,96,-57,17,1,1],[2742,-517,64,19,1,1],[2770,-509,117,40,1,1],[2578,-300,-33,41,1,1],[2774,-403,49,18,1,1],[2553,-157,69,19,1,1],[2768,97,-52,47,1,1],[2767,103,-57,15,1,1],[2632,-253,-40,35,1,1],[3264,259,-102,23,1,1],[2265,591,-57,9,1,1],[2602,-283,-35,42,1,1],[2367,498,-46,39,1,1],[2579,285,-29,9,1,1],[2704,157,-40,51,1,1],[2618,-246,-23,34,1,1],[2494,-145,109,19,1,1],[2573,-340,-47,39,1,1],[2472,-192,94,40,1,1],[2831,-109,-19,14,1,1],[2796,78,-45,49,1,1],[3027,57,-83,11,1,1],[3206,280,-26,13,1,1],[2758,112,-40,43,1,1],[2168,676,-42,50,1,1],[2588,-296,-30,36,1,1],[2873,-75,-69,12,1,1],[2826,-166,-7,10,1,1],[2713,-222,-40,40,1,1],[2679,-458,-4,37,1,1],[2484,-270,66,21,1,1],[2824,-100,-31,40,1,1],[2605,266,-47,47,1,1],[2879,-8,-44,47,1,1],[2914,-34,-16,13,1,1],[2802,132,-110,23,1,1],[3110,-156,-97,22,1,1],[2633,-259,-38,36,1,1],[2855,15,-65,9,1,1],[2796,73,-39,16,1,1],[2805,134,-88,47,1,1],[2538,-364,-27,38,1,1],[2709,-239,-49,33,1,1],[2477,-261,52,40,1,1],[2565,-232,18,35,1,1],[2894,-12,-32,17,1,1],[2534,-254,30,40,1,1],[2869,0,-33,17,1,1],[2392,466,-62,9,1,1],[2624,248,-24,9,1,1],[2869,-5,-56,17,1,1],[2189,652,-40,53,1,1],[2988,67,-73,13,1,1],[2780,-159,-29,36,1,1],[2916,-26,-69,15,1,1],[3098,-156,-81,43,1,1],[3250,306,-100,20,1,1],[2896,-28,-24,16,1,1],[2557,-174,50,17,1,1],[2606,-256,-20,34,1,1],[3066,120,-24,11,1,1],[2873,-72,-17,14,1,1],[2552,-220,29,37,1,1],[2822,170,-85,24,1,1],[2589,267,-26,9,1,1],[2660,-442,-12,40,1,1],[3877,-24,-245,5,0,0],[4216,-531,126,2,0,0],[2303,482,338,6,0,0],[3540,316,459,8,0,0],[3801,-811,-867,9,0,0],[2844,99,-110,5,0,1],[3920,-797,-1161,11,0,0],[1782,216,-18,8,0,0],[3559,-131,-179,1,0,0],[3522,1257,544,1,0,0],[3347,-1275,734,8,0,0],[3433,188,540,6,0,0],[2266,121,22,1,0,0],[1913,-173,-548,3,0,0],[3719,205,-323,10,0,0],[1997,-541,147,10,0,0],[3145,356,620,1,0,0],[3293,-237,422,3,0,0],[2677,-33,442,2,0,0],[4246,331,135,10,0,0],[2448,-248,-146,3,0,0],[2170,153,-125,6,0,0],[2484,76,-264,4,0,0],[3613,-228,20,4,0,0],[1893,-24,-230,6,0,0],[4049,-483,-208,9,0,0],[2770,-1006,-519,11,0,0],[1681,259,463,5,0,0],[4231,20,400,2,0,0],[2157,159,-38,10,0,0],[2422,59,312,0,0,0],[1720,-363,-131,9,0,0],[2367,457,-173,8,0,0],[2558,132,345,8,0,0],[3665,754,1118,6,0,0],[1848,108,-35,3,0,0],[2437,444,559,2,0,0],[1738,-51,148,7,0,0],[1713,-59,98,9,0,0],[3619,-347,240,1,0,0],[2621,-69,411,1,0,0],[3507,-709,143,4,0,0],[2716,-784,-586,7,0,0],[2565,-172,-145,0,0,0],[3804,-129,-773,10,0,0],[3020,-215,-112,8,0,0],[2437,-187,68,6,0,0],[2727,686,-266,6,0,0],[3654,-275,441,9,0,0],[3559,56,260,1,0,0],[2386,-635,329,8,0,0],[2181,264,-33,1,0,0],[1804,-177,13,10,0,0],[2184,-465,727,3,0,0],[4096,652,617,8,0,0]]},{"id":"black_eagle_50e_d20_y90_heavy_rain","eval_mode":"unseen_weather","true_drone_id":"black_eagle_50e","true_model":"Black Eagle 50E","true_group":"ROTORCRAFT","true_category":"UNMANNED_HELICOPTER","distance_m":20,"yaw_deg":90,"environment":"heavy_rain","n_raw":782,"n_true_target":685,"n_true_clutter":97,"n_kept":650,"n_removed":132,"den_f1":0.972,"raw_bbox":[6.84,5.35,4.54],"cln_bbox":[1.05,3.28,1.33],"tru_bbox":[2.1,3.28,1.42],"pnine_pred":"yfq_44a","pnine_correct":false,"pnine_top3":[{"drone_id":"yfq_44a","model":"YFQ-44A","prob":0.204},{"drone_id":"skylark_iii","model":"Skylark III","prob":0.15},{"drone_id":"fgat_5gat","model":"5GAT — Fifth Generation Aerial Target","prob":0.125}],"gap_pred":"black_eagle_50e","gap_correct":true,"gap_top3":[{"drone_id":"black_eagle_50e","model":"Black Eagle 50E","prob":0.531},{"drone_id":"black_eagle_25e","model":"Black Eagle 25E","prob":0.306},{"drone_id":"cr500_golden_eagle","model":"CR500 Golden Eagle","prob":0.036}],"pts":[[1965,4,8,36,1,1],[1985,-82,-11,45,1,1],[1955,24,-14,42,1,1],[1980,-132,33,21,1,1],[1992,104,22,9,1,1],[1951,54,-83,8,1,1],[1961,93,-27,37,1,1],[1969,7,12,35,1,1],[1946,133,-59,8,1,1],[1980,99,-55,11,1,1],[1966,-21,-38,34,1,1],[1985,-50,-1,21,1,1],[1965,3,-49,29,1,1],[1965,9,-46,34,1,1],[1973,110,-23,35,1,1],[1987,-59,-18,20,1,1],[1955,22,-16,44,1,1],[1973,66,23,15,1,1],[1964,98,-25,42,1,1],[1944,7,-67,20,1,1],[1955,8,-12,48,1,1],[1979,-149,-8,39,1,1],[1971,-6,17,15,1,1],[1954,50,-6,40,1,1],[1955,11,-40,37,1,1],[1967,-35,-13,38,1,1],[1974,-4,11,39,1,1],[1969,84,17,32,1,1],[1961,6,-41,42,1,1],[1981,-47,-15,32,1,1],[1958,67,6,31,1,1],[1974,99,9,32,1,1],[1853,-9,34,6,1,0],[1940,66,-72,40,1,1],[1955,79,-31,42,1,1],[1942,106,-62,14,1,1],[1956,83,-27,46,1,1],[1956,81,13,36,1,1],[1978,41,47,21,1,1],[1967,84,-21,39,1,1],[1966,105,-21,44,1,1],[1995,-2,25,10,1,1],[1965,59,15,36,1,1],[1957,73,-18,45,1,1],[2000,101,-58,10,1,0],[1980,-90,-3,22,1,1],[1968,10,-50,32,1,1],[1970,-86,2,21,1,1],[1960,80,-28,43,1,1],[2035,-50,-56,7,1,0],[1948,-54,-65,22,1,1],[1952,63,-15,37,1,1],[1964,-22,-19,43,1,1],[1980,-176,5,20,1,1],[1979,131,-2,18,1,1],[1971,-22,-30,41,1,1],[1945,77,-59,8,1,1],[1970,68,20,34,1,1],[1978,-48,-22,18,1,1],[1986,-36,3,12,1,1],[1958,60,9,43,1,1],[1982,33,35,22,1,1],[1957,91,-10,39,1,1],[1973,-38,-15,41,1,1],[1835,44,42,12,1,0],[1952,31,5,34,1,1],[1974,85,-57,7,1,1],[1936,-32,-83,7,1,1],[1974,121,-38,32,1,1],[1938,-41,-80,21,1,1],[1929,-54,-65,18,1,1],[1968,73,-41,39,1,1],[1956,43,7,37,1,1],[1952,39,0,42,1,1],[1967,-32,-15,36,1,1],[1987,-152,30,24,1,1],[1959,81,-19,46,1,1],[1901,-74,51,7,1,0],[1984,-61,-8,44,1,1],[1951,69,-81,7,1,1],[1936,55,-74,18,1,1],[1942,-29,-60,8,1,1],[1950,53,-30,38,1,1],[1986,-148,25,43,1,1],[1958,-8,-19,42,1,1],[1984,-37,-2,16,1,1],[1970,2,19,14,1,1],[1827,49,42,14,1,0],[1961,-19,-18,35,1,1],[1984,-77,-13,40,1,1],[1986,-150,-18,41,1,1],[1958,16,-13,45,1,1],[1941,11,-71,46,1,1],[1980,-125,-5,24,1,1],[1984,-12,-52,12,1,1],[1986,-55,-23,21,1,1],[1983,69,24,15,1,1],[1976,24,-53,33,1,1],[1987,-170,1,22,1,1],[1960,80,1,34,1,1],[1931,36,-70,42,1,1],[1983,-178,-3,19,1,1],[2003,124,-50,7,1,0],[1966,89,-17,43,1,1],[1942,7,-71,46,1,1],[1984,-97,-6,41,1,1],[1968,-16,-36,34,1,1],[1972,-21,7,40,1,1],[1949,56,-24,37,1,1],[1962,-1,8,40,1,1],[1982,-22,10,16,1,1],[1956,76,-4,39,1,1],[1946,65,-13,42,1,1],[1980,-128,8,20,1,1],[1972,-22,2,33,1,1],[1854,-17,47,5,1,0],[1978,-54,2,20,1,1],[1982,-148,31,23,1,1],[1945,70,-79,21,1,1],[1959,10,-18,47,1,1],[1955,27,-24,44,1,1],[1980,22,27,12,1,1],[1976,-4,-46,33,1,1],[1947,103,-78,22,1,1],[1832,-67,40,23,1,0],[1988,-17,19,10,1,1],[1962,9,-7,40,1,1],[1965,66,-43,44,1,1],[1965,9,-45,32,1,1],[1991,-50,-13,43,1,1],[1941,60,-75,19,1,1],[1944,11,-67,43,1,1],[1952,53,-26,43,1,1],[1964,-6,7,33,1,1],[1956,25,7,38,1,1],[1990,-54,0,22,1,1],[1847,89,44,15,1,0],[1965,92,-22,47,1,1],[1986,-90,-12,43,1,1],[1942,-23,-71,38,1,1],[1996,119,-51,9,1,0],[1973,98,6,33,1,1],[1982,-134,-31,19,1,1],[1984,103,17,16,1,1],[1970,106,-25,48,1,1],[1873,-31,34,7,1,0],[1968,96,-43,38,1,1],[1976,-60,-18,21,1,1],[1938,-28,-67,18,1,1],[1971,0,16,15,1,1],[1941,63,-78,21,1,1],[1961,109,-2,39,1,1],[1975,80,21,14,1,1],[1986,-83,-3,22,1,1],[1945,141,-67,21,1,1],[1977,-152,21,43,1,1],[1945,-12,-71,46,1,1],[1952,3,-20,41,1,1],[1938,15,-73,22,1,1],[1966,101,-10,43,1,1],[1966,-10,-47,15,1,1],[1961,-15,-37,37,1,1],[1969,30,18,37,1,1],[1979,50,24,16,1,1],[1965,33,8,35,1,1],[1851,-96,-217,11,0,0],[2126,-148,-89,6,0,0],[1787,74,12,9,0,0],[1786,-139,167,0,0,0],[1888,-166,11,5,0,0],[1875,57,27,8,0,0],[1859,12,85,2,0,0],[1741,159,-21,9,0,0],[1896,159,-158,9,0,0],[1930,101,9,6,0,0],[1661,-22,-162,4,0,0],[1956,-100,117,2,0,0],[1773,189,10,11,0,0],[1902,93,-35,3,0,0],[1892,174,-28,5,0,0],[2121,-144,-242,7,0,0],[1835,-104,-26,7,0,0],[2200,-68,-123,6,0,0],[1781,115,-57,6,0,0],[1761,38,14,4,0,0],[1798,-4,70,5,0,0],[1702,-114,-192,1,0,0],[2002,232,-10,11,0,0],[1691,-14,-18,5,0,0],[2085,-196,111,7,0,0],[1841,-3,47,7,0,0],[2185,-170,-118,11,0,0],[2237,-217,87,8,0,0],[1963,188,159,11,0,0],[1851,239,-17,7,0,0],[1792,196,-4,6,0,0],[1672,24,102,10,0,0],[1832,-15,101,7,0,0],[2140,-191,-159,4,0,0],[1863,30,134,11,0,0],[1667,48,60,3,0,0],[1717,36,-130,1,0,0],[1911,138,108,0,0,0],[1811,-78,-76,0,0,0],[1824,40,90,11,0,0],[1657,37,-210,8,0,0],[1871,-25,-44,4,0,0],[1798,-38,-74,10,0,0],[1912,-59,-234,3,0,0],[2148,106,-221,9,0,0],[1714,-150,-173,10,0,0],[2244,64,85,7,0,0],[1710,-15,123,6,0,0],[2174,-48,55,4,0,0],[1756,5,46,11,0,0],[1971,-106,-43,4,0,0],[1958,161,-9,7,0,0],[1684,140,-109,11,0,0],[2341,-9,103,7,0,0],[1969,-18,27,3,0,0]]},{"id":"gj_11_sharp_sword_d30_y90_fog","eval_mode":"unseen_weather","true_drone_id":"gj_11_sharp_sword","true_model":"GJ-11 Sharp Sword","true_group":"FIXED_WING","true_category":"FLYING_WING_UCAV","distance_m":30,"yaw_deg":90,"environment":"fog","n_raw":3586,"n_true_target":3278,"n_true_clutter":308,"n_kept":3158,"n_removed":428,"den_f1":0.98,"raw_bbox":[19.26,18.78,20.24],"cln_bbox":[7.4,9.82,2.24],"tru_bbox":[13.25,10.54,2.26],"pnine_pred":"ch_6","pnine_correct":false,"pnine_top3":[{"drone_id":"ch_6","model":"CH-6","prob":0.215},{"drone_id":"cloud_shadow","model":"Cloud Shadow Stealth UAV","prob":0.15},{"drone_id":"wz_7_guizhou","model":"WZ-7 / Soar Dragon","prob":0.114}],"gap_pred":"yfq_42a","gap_correct":false,"gap_top3":[{"drone_id":"yfq_42a","model":"YFQ-42A","prob":0.745},{"drone_id":"anka_3","model":"ANKA III","prob":0.227},{"drone_id":"gj_11_sharp_sword","model":"GJ-11 Sharp Sword","prob":0.014}],"pts":[[2512,4,-87,7,1,1],[2900,295,-5,32,1,1],[2352,-466,-27,28,1,1],[2493,66,-38,19,1,1],[2796,257,-38,20,1,1],[2544,-43,-10,29,1,1],[2694,189,-32,21,1,1],[2900,21,71,28,1,1],[2887,88,59,28,1,1],[2538,90,-21,24,1,1],[2545,-42,-53,34,1,1],[2916,354,-40,30,1,1],[2365,-259,-62,7,1,1],[2597,80,26,11,1,1],[2792,35,39,12,1,1],[2549,-63,12,31,1,1],[2504,14,-43,28,1,1],[2975,250,-107,7,1,0],[2948,-12,102,9,1,1],[2644,-216,16,27,1,1],[2555,-66,12,35,1,1],[2944,-117,92,9,1,1],[2569,-136,-18,24,1,1],[2568,79,24,12,1,1],[2482,53,-8,32,1,1],[2930,-156,81,17,1,1],[2992,488,17,11,1,1],[2903,334,19,33,1,1],[2648,-222,22,28,1,1],[2641,-200,16,31,1,1],[2542,89,-6,20,1,1],[2935,359,-60,24,1,1],[2746,223,-47,21,1,1],[2502,9,-9,34,1,1],[2948,104,97,9,1,1],[2534,-40,-6,33,1,1],[2439,-213,-58,6,1,1],[2272,-325,-30,25,1,1],[2770,-408,21,29,1,1],[2499,37,-23,34,1,1],[2906,267,50,21,1,1],[2778,243,-8,20,1,1],[2561,-91,-12,26,1,1],[2500,21,-40,31,1,1],[2483,-183,-30,25,1,1],[2490,33,-62,31,1,1],[2900,229,48,29,1,1],[2908,-63,78,24,1,1],[2977,218,98,7,1,1],[2710,3,34,10,1,0],[2924,-169,71,20,1,1],[2946,-125,94,9,1,1],[2562,-137,-40,24,1,1],[2776,-214,42,11,1,0],[2957,-20,-106,8,1,1],[2674,113,30,12,1,1],[2911,330,-50,32,1,1],[2554,-66,-13,29,1,1],[2889,-182,49,29,1,1],[2544,98,-41,24,1,1],[2535,-31,-42,32,1,1],[2968,478,-4,30,1,1],[2631,148,-78,12,1,1],[2523,-20,-9,33,1,1],[2588,-122,18,11,1,1],[2888,5,56,30,1,1],[2508,8,-64,28,1,1],[2922,296,-64,26,1,1],[2353,-270,-30,26,1,1],[2562,105,-21,25,1,1],[2564,-75,-17,28,1,1],[2899,296,7,33,1,1],[2977,443,41,8,1,0],[2576,117,-7,22,1,1],[2383,-246,-29,22,1,1],[2290,-299,-27,27,1,1],[2299,-371,-57,13,1,1],[2800,22,39,10,1,1],[2988,440,45,9,1,0],[2514,-10,-9,28,1,1],[2917,113,80,21,1,1],[2494,22,4,33,1,1],[2566,108,-2,25,1,1],[2904,105,75,28,1,1],[2543,-49,-25,27,1,1],[2651,-138,33,10,1,1],[2528,-159,-52,12,1,1],[2900,315,-8,34,1,1],[2548,-61,14,12,1,1],[2878,-140,47,11,1,1],[2525,-23,-50,27,1,1],[2806,194,36,11,1,1],[2746,224,-15,19,1,1],[2490,60,-52,23,1,1],[2514,9,-81,11,1,1],[2927,-92,89,20,1,1],[2615,-162,21,11,1,1],[2614,-172,21,12,1,1],[2511,-1,4,29,1,1],[2499,-175,-42,24,1,1],[2500,14,9,31,1,1],[2934,62,91,20,1,1],[2293,-368,-17,12,1,1],[2596,109,26,11,1,1],[2464,-202,-66,7,1,1],[2929,-16,91,20,1,1],[2579,-110,-41,30,1,1],[2974,97,108,7,1,1],[2493,63,-86,11,1,1],[2889,136,56,28,1,1],[2510,-168,-55,13,1,1],[2966,-110,99,8,1,1],[2920,286,-75,24,1,1],[2896,39,70,22,1,1],[2500,26,-52,36,1,1],[2913,324,-45,33,1,1],[2977,457,27,20,1,1],[2923,-183,69,24,1,1],[2936,-114,-96,8,1,1],[2960,-149,95,8,1,1],[2700,-42,34,11,1,1],[2519,-5,-82,12,1,1],[2888,110,51,31,1,1],[2916,370,16,34,1,1],[2926,382,-9,29,1,1],[2490,37,-56,29,1,1],[2519,-18,-79,10,1,1],[2549,-50,-84,6,1,1],[2894,-90,61,27,1,1],[2587,-117,-48,31,1,1],[2505,69,-58,22,1,1],[2502,12,0,27,1,1],[2915,52,86,21,1,1],[2582,-114,2,28,1,1],[2870,12,46,26,1,1],[2952,-85,-102,8,1,1],[2926,-213,70,21,1,1],[2725,209,-5,23,1,1],[2561,102,-72,21,1,1],[2312,-389,-64,7,1,1],[2646,158,-62,20,1,1],[2900,174,58,23,1,1],[2422,-228,-52,13,1,1],[2491,62,-66,19,1,1],[2500,-174,-2,10,1,1],[2548,-53,-75,13,1,1],[2371,-328,1,12,1,0],[2719,203,-25,23,1,1],[2479,51,-55,25,1,1],[2921,118,83,23,1,1],[2355,-272,-41,23,1,1],[2726,209,-37,19,1,1],[2480,51,-46,35,1,1],[2702,202,25,10,1,1],[2633,150,-52,21,1,1],[2927,56,91,20,1,1],[2582,-113,21,13,1,1],[2575,-97,-34,35,1,1],[2500,17,2,28,1,1],[2488,55,-81,12,1,1],[2319,-293,-74,6,1,1],[2891,-142,52,28,1,1],[2523,-17,-64,25,1,1],[2307,-382,-49,27,1,1],[2923,222,69,26,1,1],[3141,-234,-241,0,0,0],[3540,779,388,6,0,0],[2804,252,285,3,0,0],[2310,-230,519,1,0,0],[2417,-115,-65,9,0,0],[2230,-328,-32,10,0,0],[3007,35,-135,4,0,0],[2544,-57,-382,6,0,0],[3796,758,-714,7,0,0],[2048,37,-6,2,0,0],[2274,-337,252,8,0,0],[2251,-23,-142,4,0,0],[2157,-386,-9,11,0,0],[2366,35,-176,9,0,0],[2269,-442,-439,11,0,0],[2462,-421,-171,8,0,0],[2343,71,-97,6,0,0],[2355,-218,15,6,0,0],[3214,-141,494,8,0,0],[3700,-132,183,4,0,0],[3018,-78,879,1,0,0],[2771,426,-4,0,0,0],[3762,-147,235,6,0,0],[3528,-474,-336,8,0,0],[2654,-603,94,1,0,0],[2876,-154,-463,8,0,0],[2276,98,-579,1,0,0],[2328,-113,-69,10,0,0],[3657,-818,-16,11,0,0],[3559,-698,-430,8,0,0],[2248,112,9,3,0,0],[2603,62,396,3,0,0],[3450,381,105,7,0,0],[2743,-148,417,4,0,0],[2667,-97,-88,4,0,0],[3111,537,71,6,0,0],[2296,501,125,11,0,0],[2756,-249,-812,11,0,0],[3441,-392,-241,5,0,0],[2413,-304,247,10,0,0],[2749,-123,-375,2,0,0],[2505,320,80,4,0,0],[3531,438,354,5,0,0],[2861,23,-291,11,0,0],[3100,-223,-893,4,0,0],[2280,-14,46,8,0,0],[2216,-39,30,7,0,0],[3150,-440,61,7,0,0],[2630,650,210,9,0,0],[2825,112,245,8,0,0],[3355,240,-310,3,0,0],[3332,669,162,7,0,0],[3233,-42,262,4,0,0],[2041,-107,-204,0,0,0],[1998,294,254,10,0,0]]},{"id":"wf20_d10_y45_clear_day","eval_mode":"standard","true_drone_id":"wf20","true_model":"WF20","true_group":"ROTORCRAFT","true_category":"MULTIROTOR_QUAD","distance_m":10,"yaw_deg":45,"environment":"clear_day","n_raw":130,"n_true_target":130,"n_true_clutter":0,"n_kept":128,"n_removed":2,"den_f1":0.992,"raw_bbox":[0.43,0.56,0.26],"cln_bbox":[0.37,0.51,0.26],"tru_bbox":[0.43,0.56,0.26],"pnine_pred":"wf31","pnine_correct":false,"pnine_top3":[{"drone_id":"wf31","model":"WF31","prob":0.393},{"drone_id":"wf20","model":"WF20","prob":0.346},{"drone_id":"wf40","model":"WF40","prob":0.177}],"gap_pred":"wf20","gap_correct":true,"gap_top3":[{"drone_id":"wf20","model":"WF20","prob":0.843},{"drone_id":"wf31","model":"WF31","prob":0.145},{"drone_id":"ch_817","model":"CH-817","prob":0.002}],"pts":[[962,10,-16,19,1,1],[996,19,3,7,1,0],[970,18,-6,37,1,1],[981,-6,-17,18,1,1],[981,27,-16,15,1,1],[964,8,-2,45,1,1],[974,-15,0,9,1,1],[978,22,-4,7,1,1],[972,14,-7,18,1,1],[981,-1,-10,21,1,1],[980,15,-1,34,1,1],[986,32,-21,16,1,1],[967,6,-8,43,1,1],[988,23,3,17,1,1],[976,18,-11,18,1,1],[971,15,-20,21,1,1],[984,24,-9,16,1,1],[977,20,-15,37,1,1],[986,-20,1,6,1,0],[986,-12,-21,8,1,1],[972,0,-10,19,1,1],[965,10,-2,20,1,1],[984,19,0,7,1,1],[983,26,-10,17,1,1],[976,-6,-21,16,1,1],[986,-1,-19,18,1,1],[968,3,-1,19,1,1],[982,-3,-18,20,1,1],[980,26,-4,47,1,1],[973,15,-17,19,1,1],[984,-3,-13,7,1,1],[983,-4,-10,24,1,1],[965,-3,2,7,1,1],[968,9,-14,18,1,1],[955,7,1,7,1,1],[967,7,-6,45,1,1],[958,13,2,7,1,1],[966,8,-18,18,1,1],[962,15,-2,7,1,1],[977,20,-9,17,1,1],[982,14,0,7,1,1],[979,-8,-17,18,1,1],[979,-5,-21,19,1,1],[969,6,-17,17,1,1],[972,19,-19,17,1,1],[983,-8,-7,24,1,1],[982,-2,-16,35,1,1],[983,-14,-13,20,1,1],[965,6,0,24,1,1],[990,-12,-16,17,1,1],[968,4,-12,12,1,1],[966,9,-20,19,1,1],[967,4,-14,30,1,1],[982,-8,-18,17,1,1],[978,-7,-3,53,1,1],[982,-2,-9,22,1,1],[987,23,-3,46,1,1],[969,13,-15,36,1,1],[984,-5,-21,19,1,1],[979,-2,-8,21,1,1],[967,4,-7,41,1,1],[972,2,-14,34,1,1],[960,17,2,6,1,1],[965,11,-13,18,1,1],[983,-2,-9,21,1,1],[978,-1,-5,17,1,1],[976,2,-4,34,1,1],[980,29,-8,21,1,1],[987,31,-1,16,1,1],[982,-10,2,18,1,1],[982,25,-20,19,1,1],[970,16,-19,18,1,1],[982,26,-7,24,1,1],[979,23,-6,37,1,1],[969,6,-11,7,1,1],[972,20,-20,18,1,1],[968,3,-14,36,1,1],[964,17,-2,7,1,1],[964,9,-10,17,1,1],[979,15,2,7,1,1],[970,1,-1,6,1,1],[976,22,-21,19,1,1],[980,25,-13,18,1,1],[980,-6,1,21,1,1],[971,18,-17,18,1,1],[974,-8,-1,8,1,1],[978,-2,-7,26,1,1],[970,3,5,8,1,1],[987,24,4,14,1,1],[979,-5,-10,6,1,1],[967,3,-2,16,1,1],[982,36,-2,8,1,1],[971,2,-16,19,1,1],[972,16,-18,18,1,1],[979,-11,-6,25,1,1],[962,9,-19,20,1,1],[969,4,0,22,1,1],[970,18,3,7,1,1],[982,-1,-17,19,1,1],[982,-4,0,7,1,1],[969,2,-8,15,1,1],[986,-9,2,16,1,1],[976,-6,-5,43,1,1],[979,-4,-16,35,1,1],[982,20,-3,7,1,1],[965,8,-14,20,1,1],[985,27,-9,22,1,1],[980,-12,-4,6,1,1],[982,-8,-5,21,1,1],[953,10,0,9,1,1],[977,-10,2,7,1,1],[982,-4,-12,18,1,1],[964,13,-4,14,1,1],[964,3,3,7,1,1],[984,-6,-20,21,1,1],[978,-10,-8,22,1,1],[982,-7,4,11,1,1],[963,6,-11,7,1,1],[969,11,-21,20,1,1],[972,0,0,22,1,1],[960,-4,0,8,1,1],[968,10,-17,18,1,1],[963,8,-14,18,1,1],[979,23,-9,16,1,1],[976,-15,-4,6,1,1],[982,22,1,20,1,1],[954,0,-1,8,1,1],[979,28,-5,7,1,1],[980,29,-13,16,1,1],[981,25,-11,16,1,1]]}],"catalog":[{"no":1,"drone_id":"anafi_usa","model":"ANAFI USA","class_group":"ROTORCRAFT","airframe_category":"MULTIROTOR_QUAD","tier":1,"basis":"ANCHOR_GAZEBO_MESH","L":0.33,"W":0.34,"H":0.19},{"no":2,"drone_id":"coyote_block_3nk","model":"Coyote Block 3NK","class_group":"FIXED_WING","airframe_category":"TUBE_LAUNCHED_FIXED_WING","tier":1,"basis":"ANCHOR_GAZEBO_MESH","L":1.43,"W":0.72,"H":0.32},{"no":3,"drone_id":"dronehunter","model":"DroneHunter","class_group":"ROTORCRAFT","airframe_category":"MULTIROTOR_HEXA","tier":1,"basis":"ANCHOR_GAZEBO_MESH","L":1.37,"W":1.25,"H":0.27},{"no":4,"drone_id":"indago_3","model":"Indago 3","class_group":"ROTORCRAFT","airframe_category":"MULTIROTOR_QUAD","tier":1,"basis":"ANCHOR_GAZEBO_MESH","L":0.93,"W":0.83,"H":0.27},{"no":5,"drone_id":"kargu","model":"KARGU","class_group":"ROTORCRAFT","airframe_category":"MULTIROTOR_QUAD","tier":1,"basis":"ANCHOR_GAZEBO_MESH","L":0.9,"W":0.9,"H":0.16},{"no":6,"drone_id":"mq9b","model":"MQ-9B SkyGuardian","class_group":"FIXED_WING","airframe_category":"MALE_FIXED_WING","tier":1,"basis":"ANCHOR_GAZEBO_MESH","L":11.36,"W":21.4,"H":2.02},{"no":7,"drone_id":"pegasus_mini","model":"Pegasus Mini","class_group":"ROTORCRAFT","airframe_category":"MULTIROTOR_QUAD","tier":1,"basis":"ANCHOR_GAZEBO_MESH","L":0.78,"W":0.66,"H":0.25},{"no":8,"drone_id":"wf20","model":"WF20","class_group":"ROTORCRAFT","airframe_category":"MULTIROTOR_QUAD","tier":1,"basis":"ANCHOR_UNITY_SURROGATE","L":0.45,"W":0.4,"H":0.16},{"no":9,"drone_id":"wf31","model":"WF31","class_group":"ROTORCRAFT","airframe_category":"MULTIROTOR_QUAD","tier":1,"basis":"ANCHOR_UNITY_SURROGATE","L":0.52,"W":0.46,"H":0.18},{"no":10,"drone_id":"wf40","model":"WF40","class_group":"ROTORCRAFT","airframe_category":"MULTIROTOR_QUAD","tier":1,"basis":"ANCHOR_UNITY_SURROGATE","L":0.58,"W":0.52,"H":0.2},{"no":11,"drone_id":"eaglet","model":"Eaglet","class_group":"FIXED_WING","airframe_category":"SMALL_FIXED_WING","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":2.0,"W":3.0,"H":0.5},{"no":12,"drone_id":"rq21_blackjack","model":"RQ-21A Blackjack / Integrator airframe","class_group":"FIXED_WING","airframe_category":"TWIN_BOOM_FIXED_WING","tier":2,"basis":"PUBLIC_SPEC_APPROX","L":2.5,"W":4.8,"H":0.9},{"no":13,"drone_id":"puma_3ae","model":"Puma 3 AE","class_group":"FIXED_WING","airframe_category":"SMALL_FIXED_WING","tier":2,"basis":"PUBLIC_SPEC_APPROX","L":1.4,"W":2.8,"H":0.35},{"no":14,"drone_id":"scaneagle_2","model":"ScanEagle 2","class_group":"FIXED_WING","airframe_category":"TAILLESS_FIXED_WING","tier":2,"basis":"PUBLIC_SPEC_APPROX","L":1.71,"W":3.11,"H":0.45},{"no":15,"drone_id":"switchblade_600","model":"Switchblade 600","class_group":"FIXED_WING","airframe_category":"TUBE_LAUNCHED_FIXED_WING","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":1.3,"W":1.5,"H":0.25},{"no":16,"drone_id":"anka_3","model":"ANKA III","class_group":"FIXED_WING","airframe_category":"FLYING_WING_UCAV","tier":2,"basis":"PUBLIC_SPEC_APPROX","L":8.0,"W":12.5,"H":1.6},{"no":17,"drone_id":"simsek","model":"ŞİMŞEK","class_group":"FIXED_WING","airframe_category":"JET_TARGET_DRONE","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":3.6,"W":2.2,"H":0.7},{"no":18,"drone_id":"asn_301","model":"ASN-301","class_group":"FIXED_WING","airframe_category":"DELTA_LOITERING_MUNITION","tier":2,"basis":"PUBLIC_SPEC_APPROX","L":2.5,"W":2.2,"H":0.4},{"no":19,"drone_id":"ch_7","model":"CH-7","class_group":"FIXED_WING","airframe_category":"FLYING_WING_UCAV","tier":2,"basis":"PUBLIC_SPEC_APPROX","L":10.0,"W":22.0,"H":2.2},{"no":20,"drone_id":"gj_11_sharp_sword","model":"GJ-11 Sharp Sword","class_group":"FIXED_WING","airframe_category":"FLYING_WING_UCAV","tier":2,"basis":"PUBLIC_SPEC_APPROX","L":10.0,"W":14.0,"H":2.0},{"no":21,"drone_id":"hero_30","model":"HERO-30","class_group":"FIXED_WING","airframe_category":"X_WING_LOITERING_MUNITION","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":0.78,"W":0.55,"H":0.55},{"no":22,"drone_id":"mini_harpy","model":"Mini HARPY","class_group":"FIXED_WING","airframe_category":"DELTA_LOITERING_MUNITION","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":2.0,"W":1.8,"H":0.4},{"no":23,"drone_id":"ninox_40","model":"Ninox 40","class_group":"ROTORCRAFT","airframe_category":"MULTIROTOR_QUAD","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":0.3,"W":0.3,"H":0.12},{"no":24,"drone_id":"viper","model":"Viper","class_group":"FIXED_WING","airframe_category":"SMALL_FIXED_WING","tier":3,"basis":"PLACEHOLDER_ASSUMED","L":1.0,"W":1.4,"H":0.3},{"no":25,"drone_id":"grom_thunder","model":"GROM / Thunder","class_group":"ROTORCRAFT","airframe_category":"MULTIROTOR_QUAD","tier":3,"basis":"PLACEHOLDER_ASSUMED","L":0.7,"W":0.7,"H":0.25},{"no":26,"drone_id":"shark","model":"SHARK-D UAV","class_group":"FIXED_WING","airframe_category":"TWIN_BOOM_FIXED_WING","tier":2,"basis":"PUBLIC_SPEC_APPROX","L":2.1,"W":3.4,"H":0.6},{"no":27,"drone_id":"skystriker","model":"SkyStriker","class_group":"FIXED_WING","airframe_category":"SMALL_FIXED_WING","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":2.4,"W":3.0,"H":0.5},{"no":28,"drone_id":"skylark_iii","model":"Skylark III","class_group":"FIXED_WING","airframe_category":"SMALL_FIXED_WING","tier":2,"basis":"PUBLIC_SPEC_APPROX","L":2.6,"W":4.8,"H":0.7},{"no":29,"drone_id":"fgat_5gat","model":"5GAT — Fifth Generation Aerial Target","class_group":"FIXED_WING","airframe_category":"JET_TARGET_DRONE","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":6.4,"W":4.0,"H":1.5},{"no":30,"drone_id":"mq25a_stingray","model":"MQ-25A Stingray","class_group":"FIXED_WING","airframe_category":"JET_FIXED_WING","tier":2,"basis":"PUBLIC_SPEC_APPROX","L":15.5,"W":22.9,"H":3.0},{"no":31,"drone_id":"rogue_1","model":"Rogue 1","class_group":"ROTORCRAFT","airframe_category":"MULTIROTOR_QUAD","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":0.6,"W":0.6,"H":0.25},{"no":32,"drone_id":"rq4_global_hawk","model":"RQ-4 Global Hawk","class_group":"FIXED_WING","airframe_category":"HALE_FIXED_WING","tier":2,"basis":"PUBLIC_SPEC_APPROX","L":14.5,"W":39.9,"H":4.7},{"no":33,"drone_id":"sparrowhawk","model":"Sparrowhawk","class_group":"FIXED_WING","airframe_category":"SMALL_FIXED_WING","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":3.0,"W":4.3,"H":0.6},{"no":34,"drone_id":"bayraktar_tb2","model":"Bayraktar TB2","class_group":"FIXED_WING","airframe_category":"MALE_FIXED_WING","tier":2,"basis":"PUBLIC_SPEC_APPROX","L":6.5,"W":12.0,"H":2.2},{"no":35,"drone_id":"kizilelma","model":"Bayraktar KIZILELMA","class_group":"FIXED_WING","airframe_category":"JET_UCAV","tier":2,"basis":"PUBLIC_SPEC_APPROX","L":14.7,"W":10.0,"H":3.0},{"no":36,"drone_id":"cloud_shadow","model":"Cloud Shadow Stealth UAV","class_group":"FIXED_WING","airframe_category":"JET_FIXED_WING","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":9.0,"W":17.0,"H":2.5},{"no":37,"drone_id":"fh_97","model":"FH-97","class_group":"FIXED_WING","airframe_category":"JET_UCAV","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":10.0,"W":8.0,"H":2.6},{"no":38,"drone_id":"tb001_scorpion","model":"TB001 Scorpion","class_group":"FIXED_WING","airframe_category":"TWIN_BOOM_FIXED_WING","tier":2,"basis":"PUBLIC_SPEC_APPROX","L":10.5,"W":20.0,"H":3.0},{"no":39,"drone_id":"wing_loong_1e","model":"Wing Loong 1E","class_group":"FIXED_WING","airframe_category":"MALE_FIXED_WING","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":9.0,"W":17.0,"H":2.8},{"no":40,"drone_id":"wj_700","model":"WJ-700","class_group":"FIXED_WING","airframe_category":"JET_FIXED_WING","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":11.0,"W":17.0,"H":3.0},{"no":41,"drone_id":"ds30","model":"DS30 / DS30W","class_group":"ROTORCRAFT","airframe_category":"MULTIROTOR_HEXA","tier":3,"basis":"PLACEHOLDER_ASSUMED","L":1.6,"W":1.6,"H":0.6},{"no":42,"drone_id":"kus_fs","model":"KUS-FS","class_group":"FIXED_WING","airframe_category":"MALE_FIXED_WING","tier":2,"basis":"PUBLIC_SPEC_APPROX","L":13.0,"W":25.0,"H":3.4},{"no":43,"drone_id":"ca_1_europa","model":"CA-1 Europa","class_group":"FIXED_WING","airframe_category":"JET_UCAV","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":11.0,"W":9.0,"H":2.8},{"no":44,"drone_id":"maus","model":"MAUS","class_group":"FIXED_WING","airframe_category":"SMALL_FIXED_WING","tier":3,"basis":"PLACEHOLDER_ASSUMED","L":1.2,"W":1.8,"H":0.3},{"no":45,"drone_id":"heron_mk_ii","model":"Heron MK II","class_group":"FIXED_WING","airframe_category":"TWIN_BOOM_FIXED_WING","tier":2,"basis":"PUBLIC_SPEC_APPROX","L":8.5,"W":16.6,"H":2.3},{"no":46,"drone_id":"n_raven","model":"N-Raven","class_group":"FIXED_WING","airframe_category":"SMALL_FIXED_WING","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":0.9,"W":1.4,"H":0.25},{"no":47,"drone_id":"ch_6","model":"CH-6","class_group":"FIXED_WING","airframe_category":"JET_FIXED_WING","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":15.0,"W":20.5,"H":4.0},{"no":48,"drone_id":"cr500_golden_eagle","model":"CR500 Golden Eagle","class_group":"ROTORCRAFT","airframe_category":"UNMANNED_HELICOPTER","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":2.5,"W":2.5,"H":1.0},{"no":49,"drone_id":"nomad_vtol","model":"Nomad VTOL","class_group":"FIXED_WING","airframe_category":"VTOL_QUADPLANE","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":2.5,"W":4.5,"H":0.6},{"no":50,"drone_id":"quantix_recon","model":"Quantix Recon","class_group":"FIXED_WING","airframe_category":"VTOL_TAILSITTER","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":0.76,"W":1.1,"H":0.25},{"no":51,"drone_id":"rhaegal_rg1","model":"Rhaegal RG-1","class_group":"FIXED_WING","airframe_category":"VTOL_QUADPLANE","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":3.5,"W":5.0,"H":1.0},{"no":52,"drone_id":"roadrunner_m","model":"Roadrunner-M","class_group":"FIXED_WING","airframe_category":"JET_UCAV","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":2.0,"W":1.4,"H":0.6},{"no":53,"drone_id":"vbat_128","model":"V-BAT 128","class_group":"FIXED_WING","airframe_category":"VTOL_TAILSITTER","tier":2,"basis":"PUBLIC_SPEC_APPROX","L":2.74,"W":2.97,"H":0.6},{"no":54,"drone_id":"voly_m20","model":"VOLY M20","class_group":"FIXED_WING","airframe_category":"VTOL_QUADPLANE","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":2.0,"W":3.4,"H":0.5},{"no":55,"drone_id":"tai_cargo_uav","model":"Cargo UAV","class_group":"ROTORCRAFT","airframe_category":"MULTIROTOR_OCTO","tier":3,"basis":"PLACEHOLDER_ASSUMED","L":3.0,"W":3.0,"H":1.2},{"no":56,"drone_id":"ch_817","model":"CH-817","class_group":"ROTORCRAFT","airframe_category":"MULTIROTOR_QUAD","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":0.5,"W":0.5,"H":0.2},{"no":57,"drone_id":"wz_7_guizhou","model":"WZ-7 / Soar Dragon","class_group":"FIXED_WING","airframe_category":"HALE_FIXED_WING","tier":2,"basis":"PUBLIC_SPEC_APPROX","L":14.3,"W":24.9,"H":5.4},{"no":58,"drone_id":"hx_2","model":"HX-2","class_group":"FIXED_WING","airframe_category":"X_WING_LOITERING_MUNITION","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":1.0,"W":0.8,"H":0.8},{"no":59,"drone_id":"skylord","model":"SKYLORD","class_group":"FIXED_WING","airframe_category":"SMALL_FIXED_WING","tier":3,"basis":"PLACEHOLDER_ASSUMED","L":1.5,"W":2.5,"H":0.4},{"no":60,"drone_id":"anshar","model":"Anshar","class_group":"FIXED_WING","airframe_category":"VTOL_QUADPLANE","tier":3,"basis":"PLACEHOLDER_ASSUMED","L":1.8,"W":3.0,"H":0.5},{"no":61,"drone_id":"black_eagle_50e","model":"Black Eagle 50E","class_group":"ROTORCRAFT","airframe_category":"UNMANNED_HELICOPTER","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":3.5,"W":3.3,"H":1.2},{"no":62,"drone_id":"black_eagle_25e","model":"Black Eagle 25E","class_group":"ROTORCRAFT","airframe_category":"UNMANNED_HELICOPTER","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":2.6,"W":2.6,"H":0.9},{"no":63,"drone_id":"mq9b_seaguardian","model":"MQ-9B SeaGuardian","class_group":"FIXED_WING","airframe_category":"MALE_FIXED_WING","tier":3,"basis":"ALIAS_GEOMETRY","L":11.36,"W":21.4,"H":2.02},{"no":64,"drone_id":"l_pgw_100","model":"L-PGW100","class_group":"FIXED_WING","airframe_category":"TUBE_LAUNCHED_FIXED_WING","tier":3,"basis":"PLACEHOLDER_ASSUMED","L":1.0,"W":1.0,"H":0.2},{"no":65,"drone_id":"l_pgw_300","model":"L-PGW300","class_group":"FIXED_WING","airframe_category":"TUBE_LAUNCHED_FIXED_WING","tier":3,"basis":"PLACEHOLDER_ASSUMED","L":1.8,"W":1.8,"H":0.35},{"no":66,"drone_id":"yfq_42a","model":"YFQ-42A","class_group":"FIXED_WING","airframe_category":"JET_UCAV","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":9.4,"W":10.0,"H":2.4},{"no":67,"drone_id":"yfq_44a","model":"YFQ-44A","class_group":"FIXED_WING","airframe_category":"JET_UCAV","tier":3,"basis":"ESTIMATED_LOW_CONFIDENCE","L":6.1,"W":5.2,"H":1.8},{"no":68,"drone_id":"ravn_x","model":"Ravn X","class_group":"FIXED_WING","airframe_category":"JET_FIXED_WING","tier":2,"basis":"PUBLIC_SPEC_APPROX","L":24.4,"W":18.3,"H":5.5},{"no":69,"drone_id":"micro_uas_unidentified","model":"Micro UAS — unidentified model","class_group":"ROTORCRAFT","airframe_category":"MULTIROTOR_QUAD","tier":3,"basis":"PLACEHOLDER_ASSUMED","L":0.2,"W":0.2,"H":0.08},{"no":70,"drone_id":"kal_hybrid_uav","model":"Hybrid Powered UAV","class_group":"ROTORCRAFT","airframe_category":"MULTIROTOR_HEXA","tier":3,"basis":"PLACEHOLDER_ASSUMED","L":2.0,"W":2.0,"H":0.7},{"no":71,"drone_id":"w12","model":"W12","class_group":"ROTORCRAFT","airframe_category":"MULTIROTOR_QUAD","tier":3,"basis":"PLACEHOLDER_ASSUMED","L":0.35,"W":0.32,"H":0.13}],"sim_previews":{"wf20_10m_heavy_rain":{"rel":"08_wf20/frames/wf20_d010m_yaw045_heavy_rain_r2.csv","sha256":"4a5c402ec7689642...","n_rows":155,"head":"catalog_no,drone_id,model,airframe_category,yaw_deg,distance_m,environment,repeat,frame_id,point_count,point_id,x_m,y_m,z_m,intensity,range_m,azimuth_deg,elevation_deg,label,strict_roi,part\n8,wf20,\"WF20\",MULTIROTOR_QUAD,45,10,heavy_rain,2,24,155,0,9.887,0.163,-0.020,13,9.888,0.947,-0.117,target,0,gear\n8,wf20,\"WF20\",MULTIROTOR_QUAD,45,10,heavy_rain,2,24,155,1,9.668,-0.088,0.108,12,9.669,-0.524,0.638,target,0,motor\n8,wf20,\"WF20\",MULTIROTOR_QUAD,45,10,heavy_rain,2,24,155,2,9.827,-0.213,-0.011,16,9.830,-1.241,-0.067,target,0,arm\n8,wf20,\"WF20\",MULTIROTOR_QUAD,45,10,heavy_rain,2,24,155,3,9.752,-0.253,-0.005,17,9.755,-1.489,-0.029,target,0,arm\n8,wf20,\"WF20\",MULTIROTOR_QUAD,45,10,heavy_rain,2,24,155,4,9.830,-0.283,-0.116,6,9.835,-1.646,-0.679,target,0,gear"},"shark_50m_fog":{"rel":"26_shark/frames/shark_d050m_yaw045_fog_r2.csv","sha256":"1a001818b4741e62...","n_rows":54,"head":"catalog_no,drone_id,model,airframe_category,yaw_deg,distance_m,environment,repeat,frame_id,point_count,point_id,x_m,y_m,z_m,intensity,range_m,azimuth_deg,elevation_deg,label,strict_roi,part\n26,shark,\"SHARK-D UAV\",TWIN_BOOM_FIXED_WING,45,50,fog,2,306,54,0,49.499,-1.287,0.306,13,49.517,-1.490,0.354,target,0,tail\n26,shark,\"SHARK-D UAV\",TWIN_BOOM_FIXED_WING,45,50,fog,2,306,54,1,49.034,0.197,-0.193,34,49.035,0.230,-0.225,target,0,boom\n26,shark,\"SHARK-D UAV\",TWIN_BOOM_FIXED_WING,45,50,fog,2,306,54,2,48.985,0.165,0.172,14,48.986,0.193,0.201,target,0,boom\n26,shark,\"SHARK-D UAV\",TWIN_BOOM_FIXED_WING,45,50,fog,2,306,54,3,48.673,-0.277,0.591,17,48.678,-0.326,0.696,target,0,fin\n26,shark,\"SHARK-D UAV\",TWIN_BOOM_FIXED_WING,45,50,fog,2,306,54,4,49.723,0.065,-0.307,14,49.724,0.075,-0.354,target,0,fuselage"},"anafi_usa_10m_clear_day":{"rel":"01_anafi_usa/frames/anafi_usa_d010m_yaw045_clear_day_r2.csv","sha256":"496fd863bfaa3a17...","n_rows":32,"head":"catalog_no,drone_id,model,airframe_category,yaw_deg,distance_m,environment,repeat,frame_id,point_count,point_id,x_m,y_m,z_m,intensity,range_m,azimuth_deg,elevation_deg,label,strict_roi,part\n1,anafi_usa,\"ANAFI USA\",MULTIROTOR_QUAD,45,10,clear_day,2,16,32,0,10.112,-0.175,-0.095,8,10.114,-0.993,-0.536,target,0,gear\n1,anafi_usa,\"ANAFI USA\",MULTIROTOR_QUAD,45,10,clear_day,2,16,32,1,9.909,-0.061,0.064,14,9.909,-0.350,0.372,target,1,rotor\n1,anafi_usa,\"ANAFI USA\",MULTIROTOR_QUAD,45,10,clear_day,2,16,32,2,10.055,-0.092,0.086,10,10.056,-0.527,0.489,target,0,motor\n1,anafi_usa,\"ANAFI USA\",MULTIROTOR_QUAD,45,10,clear_day,2,16,32,3,9.947,0.084,-0.086,8,9.948,0.482,-0.498,target,0,gear\n1,anafi_usa,\"ANAFI USA\",MULTIROTOR_QUAD,45,10,clear_day,2,16,32,4,10.062,-0.079,0.030,11,10.063,-0.450,0.169,target,0,arm"}},"verified_cli_outputs":{"wf20_10m_heavy_rain":{"model_name":"P'Pee-Gain-Achi-Pird AI v1 (รุ่นของพี่พี-เกน-อชิ-เพิ้ด)","mode":"single_frame","n_frames":1,"status":"CLASSIFICATION_READY","raw_points":155,"clean_target_points":131,"removed_clutter_points":24,"estimated_range_m":9.76,"estimated_bbox_m":[0.499,0.515,0.25],"level1_group":{"label":"ROTORCRAFT","confidence":0.9969},"level2_category":{"label":"MULTIROTOR_QUAD","confidence":0.9984},"level3_model":{"drone_id":"wf20","model_name":"WF20","confidence":0.6805,"decision":"CONFIDENT"},"top3_candidates":[{"drone_id":"wf20","model_name":"WF20","prob":0.6805},{"drone_id":"wf31","model_name":"WF31","prob":0.2765},{"drone_id":"wf40","model_name":"WF40","prob":0.0268}]},"shark_50m_fog":{"model_name":"P'Pee-Gain-Achi-Pird AI v1 (รุ่นของพี่พี-เกน-อชิ-เพิ้ด)","mode":"single_frame","n_frames":1,"status":"CLASSIFICATION_READY","raw_points":54,"clean_target_points":45,"removed_clutter_points":9,"estimated_range_m":49.1,"estimated_bbox_m":[1.949,2.618,1.11],"level1_group":{"label":"FIXED_WING","confidence":0.9754},"level2_category":{"label":"TWIN_BOOM_FIXED_WING","confidence":0.6959},"level3_model":{"drone_id":"shark","model_name":"SHARK-D UAV","confidence":0.8396,"decision":"CONFIDENT"},"top3_candidates":[{"drone_id":"shark","model_name":"SHARK-D UAV","prob":0.8396},{"drone_id":"voly_m20","model_name":"VOLY M20","prob":0.0659},{"drone_id":"anshar","model_name":"Anshar","prob":0.0406}]},"anafi_usa_10m_clear_day":{"model_name":"P'Pee-Gain-Achi-Pird AI v1 (รุ่นของพี่พี-เกน-อชิ-เพิ้ด)","mode":"single_frame","n_frames":1,"status":"PARTIAL_FEATURES","raw_points":32,"clean_target_points":30,"removed_clutter_points":2,"estimated_range_m":10.02,"estimated_bbox_m":[0.205,0.377,0.289],"level1_group":{"label":"ROTORCRAFT","confidence":0.9981},"level2_category":{"label":"MULTIROTOR_QUAD","confidence":0.9995},"level3_model":{"drone_id":"anafi_usa","model_name":"ANAFI USA","confidence":0.9958,"decision":"CONFIDENT"},"top3_candidates":[{"drone_id":"anafi_usa","model_name":"ANAFI USA","prob":0.9958},{"drone_id":"micro_uas_unidentified","model_name":"Micro UAS — unidentified model","prob":0.0016},{"drone_id":"ninox_40","model_name":"Ninox 40","prob":0.0006}]}}};
+
+    const pct = v => (v * 100).toFixed(1) + '%';
+    const cssVar = (name, fb) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fb;
+
+    // ---------- Tabs ----------
+    let activeTab = 0;
+    function setTab(idx) {
+      activeTab = idx;
+      document.querySelectorAll('.tab-panel').forEach((el, i) => el.classList.toggle('hidden', i !== idx));
+      document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+        btn.className = i === idx
+          ? 'tab-btn px-3 py-1.5 rounded-lg font-bold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] transition'
+          : 'tab-btn px-3 py-1.5 rounded-lg font-semibold border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition';
+      });
+      if (idx === 1) renderAllCharts();
+      if (idx === 2) setTimeout(resizeDemoCanvas, 30);
+    }
+
+    // ---------- Tab 0: Tables ----------
+    function buildBenchRows(tbodyId, items) {
+      document.getElementById(tbodyId).innerHTML = items.map(([label, obj]) => {
+        const p = obj.pnine, g = obj.gap, d = obj.delta_pp;
+        const dCol = d >= 0 ? 'text-[var(--success)]' : 'text-[var(--error)]';
+        const t3 = (p.top3 != null && g.top3 != null) ? `${pct(p.top3)} → <strong>${pct(g.top3)}</strong>` : '—';
+        return `<tr class="hover:bg-[var(--secondary)]/40">
+          <td class="p-2 font-sans font-semibold">${label}</td>
+          <td class="p-2 text-right text-[var(--muted-foreground)]">${pct(p.acc)}</td>
+          <td class="p-2 text-right font-bold text-[var(--primary)]">${pct(g.acc)}</td>
+          <td class="p-2 text-right font-bold ${dCol}">${d >= 0 ? '+' : ''}${d.toFixed(1)} pp</td>
+          <td class="p-2 text-right">${t3}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function initScorecard() {
+      const A = D.benchmark_a_standard;
+      buildBenchRows('benchATable', [
+        ['Tier 1 (10 รุ่น) · class_group (2)', A.tier1_10.class_group],
+        ['Tier 1 (10 รุ่น) · airframe_category (4)', A.tier1_10.airframe_category],
+        ['Tier 1 (10 รุ่น) · drone_id (10)', A.tier1_10.drone_id],
+        ['Tier 1+2 (29 รุ่น) · class_group (2)', A.tier12_29.class_group],
+        ['Tier 1+2 (29 รุ่น) · airframe_category (13)', A.tier12_29.airframe_category],
+        ['Tier 1+2 (29 รุ่น) · drone_id (29)', A.tier12_29.drone_id],
+        ['Full 71 รุ่น · class_group (2)', A.full_71.class_group],
+        ['Full 71 รุ่น · airframe_category (18)', A.full_71.airframe_category],
+        ['Full 71 รุ่น · drone_id (71)', A.full_71.drone_id],
+        ['Unique 70 รุ่น (รวม MQ-9B แฝด)', A.unique_70.drone_id_70],
+      ]);
+
+      const B = D.benchmark_b_unseen_weather;
+      buildBenchRows('benchBTable', [
+        ['Tier 1 (10 รุ่น) · class_group (2)', B.tier1_10.class_group],
+        ['Tier 1 (10 รุ่น) · airframe_category (4)', B.tier1_10.airframe_category],
+        ['Tier 1 (10 รุ่น) · drone_id (10)', B.tier1_10.drone_id],
+        ['Tier 1+2 (29 รุ่น) · class_group (2)', B.tier12_29.class_group],
+        ['Tier 1+2 (29 รุ่น) · airframe_category (13)', B.tier12_29.airframe_category],
+        ['Tier 1+2 (29 รุ่น) · drone_id (29)', B.tier12_29.drone_id],
+        ['Full 71 รุ่น · class_group (2)', B.full_71.class_group],
+        ['Full 71 รุ่น · airframe_category (18)', B.full_71.airframe_category],
+        ['Full 71 รุ่น · drone_id (71)', B.full_71.drone_id],
+      ]);
+
+      const den = D.denoiser;
+      const rows = [
+        ['ภาพรวมทั้งหมด (ALL)', den.overall, true],
+        ['รวมอากาศแย่ (ฝนหนัก+หมอก+หิมะ)', den.adverse_weather_combined, true],
+        ...Object.entries(den.by_weather).map(([k, v]) => [k, v, false])
+      ];
+      document.getElementById('denoiserTable').innerHTML = rows.map(([name, m, hi]) => `
+        <tr class="${hi ? 'bg-[var(--secondary)]/60 font-semibold' : 'hover:bg-[var(--secondary)]/30'}">
+          <td class="p-2 font-sans">${name}</td>
+          <td class="p-2 text-right">${m.n_frames.toLocaleString()}</td>
+          <td class="p-2 text-right">${pct(m.precision)}</td>
+          <td class="p-2 text-right">${pct(m.recall)}</td>
+          <td class="p-2 text-right font-bold text-[var(--success)]">${m.f1_micro.toFixed(4)}</td>
+          <td class="p-2 text-right">${m.clutter_removed_pct.toFixed(1)}%</td>
+          <td class="p-2 text-right">${pct(m.raw_bbox_median_rel_err)} → <strong>${pct(m.cln_bbox_median_rel_err)}</strong></td>
+          <td class="p-2 text-right">${m.raw_bbox_mean_scale_ratio.toFixed(2)}× → <strong>${m.cln_bbox_mean_scale_ratio.toFixed(2)}×</strong></td>
+        </tr>
+      `).join('');
+    }
+
+    // ---------- Tab 1: Charts ----------
+    let distMode = 'std', weatherMode = 'std';
+    function setDistMode(m) {
+      distMode = m;
+      document.getElementById('distBtnStd').className = m === 'std'
+        ? 'px-2.5 py-1 rounded-md font-bold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'px-2.5 py-1 rounded-md font-semibold border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]';
+      document.getElementById('distBtnAdv').className = m === 'adv'
+        ? 'px-2.5 py-1 rounded-md font-bold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'px-2.5 py-1 rounded-md font-semibold border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]';
+      renderDistChart();
+    }
+    function setWeatherMode(m) {
+      weatherMode = m;
+      document.getElementById('wBtnStd').className = m === 'std'
+        ? 'px-2.5 py-1 rounded-md font-bold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'px-2.5 py-1 rounded-md font-semibold border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]';
+      document.getElementById('wBtnAdv').className = m === 'adv'
+        ? 'px-2.5 py-1 rounded-md font-bold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'px-2.5 py-1 rounded-md font-semibold border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]';
+      renderWeatherChart();
+    }
+
+    function renderLineSvg(elId, points, series, yMax = 1.0, xFmt = v => `${v}m`) {
+      const W = 560, H = 250, PL = 44, PR = 18, PT = 22, PB = 34;
+      const iw = W - PL - PR, ih = H - PT - PB;
+      const fg = cssVar('--foreground', '#e5e7eb');
+      const mu = cssVar('--muted-foreground', '#9ca3af');
+      const bd = cssVar('--card-border', '#374151');
+      const xPos = i => PL + (i / Math.max(1, points.length - 1)) * iw;
+      const yPos = v => PT + (1 - v / yMax) * ih;
+
+      let grid = '';
+      for (let t = 0; t <= 4; t++) {
+        const val = (yMax * t) / 4;
+        const y = yPos(val);
+        grid += `<line x1="${PL}" y1="${y}" x2="${W - PR}" y2="${y}" stroke="${bd}" stroke-dasharray="3,3" />`;
+        grid += `<text x="${PL - 6}" y="${y + 4}" text-anchor="end" font-size="12" fill="${mu}">${Math.round(val * 100)}%</text>`;
+      }
+      let xLabels = '';
+      const step = points.length > 12 ? 3 : 1;
+      points.forEach((pt, i) => {
+        if (i % step === 0 || i === points.length - 1) {
+          xLabels += `<text x="${xPos(i)}" y="${H - 10}" text-anchor="middle" font-size="12" fill="${mu}">${xFmt(pt.x)}</text>`;
+        }
+      });
+      let lines = '', legend = '';
+      series.forEach((s, si) => {
+        const col = cssVar(s.varName, s.fb);
+        const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${xPos(i).toFixed(1)},${yPos(p[s.key]).toFixed(1)}`).join(' ');
+        lines += `<path d="${path}" fill="none" stroke="${col}" stroke-width="${s.bold ? 2.8 : 2}" ${s.dash ? 'stroke-dasharray="5,4"' : ''} />`;
+        points.forEach((p, i) => {
+          lines += `<circle cx="${xPos(i).toFixed(1)}" cy="${yPos(p[s.key]).toFixed(1)}" r="3.2" fill="${col}"><title>${s.label} @ ${xFmt(p.x)}: ${(p[s.key] * 100).toFixed(1)}%</title></circle>`;
+        });
+        const lx = PL + si * 185;
+        legend += `<line x1="${lx}" y1="10" x2="${lx + 18}" y2="10" stroke="${col}" stroke-width="2.5" ${s.dash ? 'stroke-dasharray="4,3"' : ''} />
+                   <text x="${lx + 24}" y="14" font-size="12" fill="${fg}">${s.label}</text>`;
+      });
+      document.getElementById(elId).innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[360px] h-auto">${grid}${xLabels}${lines}${legend}</svg>`;
+    }
+
+    function renderDistChart() {
+      const src = distMode === 'std' ? D.benchmark_a_standard.dist_curve_71 : D.benchmark_b_unseen_weather.by_distance_71;
+      const pts = src.map(r => ({ x: r.distance_m, pnine: r.pnine, gap: r.gap }));
+      renderLineSvg('distChart', pts, [
+        { key: 'pnine', label: "รุ่นของพี่นาย (RF)", varName: '--error', fb: '#ef4444', dash: true },
+        { key: 'gap', label: "พี่พี-เกน-อชิ-เพิ้ด (LGB)", varName: '--primary', fb: '#3b82f6', bold: true },
+      ], distMode === 'std' ? 1.0 : 0.6);
+    }
+
+    function renderWeatherChart() {
+      const src = weatherMode === 'std' ? D.benchmark_a_standard.weather_curve_71 : D.benchmark_b_unseen_weather.by_weather_71;
+      const W = 560, H = 250, PL = 44, PR = 14, PT = 26, PB = 48;
+      const iw = W - PL - PR, ih = H - PT - PB;
+      const fg = cssVar('--foreground', '#e5e7eb');
+      const mu = cssVar('--muted-foreground', '#9ca3af');
+      const bd = cssVar('--card-border', '#374151');
+      const cOld = cssVar('--error', '#ef4444');
+      const cNew = cssVar('--primary', '#3b82f6');
+      const yMax = weatherMode === 'std' ? 0.85 : 0.5;
+      const yPos = v => PT + (1 - v / yMax) * ih;
+
+      let grid = '';
+      for (let t = 0; t <= 4; t++) {
+        const val = (yMax * t) / 4;
+        grid += `<line x1="${PL}" y1="${yPos(val)}" x2="${W - PR}" y2="${yPos(val)}" stroke="${bd}" stroke-dasharray="3,3" />
+                 <text x="${PL - 6}" y="${yPos(val) + 4}" text-anchor="end" font-size="12" fill="${mu}">${Math.round(val * 100)}%</text>`;
+      }
+      const gw = iw / src.length;
+      const bw = Math.min(26, gw * 0.34);
+      let bars = '';
+      src.forEach((r, i) => {
+        const cx = PL + i * gw + gw / 2;
+        const h1 = (r.pnine / yMax) * ih, h2 = (r.gap / yMax) * ih;
+        bars += `<rect x="${cx - bw - 1}" y="${yPos(r.pnine)}" width="${bw}" height="${h1}" rx="2" fill="${cOld}" opacity="0.75"><title>${r.environment} พี่นาย: ${(r.pnine * 100).toFixed(1)}%</title></rect>`;
+        bars += `<rect x="${cx + 1}" y="${yPos(r.gap)}" width="${bw}" height="${h2}" rx="2" fill="${cNew}"><title>${r.environment} พี่พี-เกน-อชิ-เพิ้ด: ${(r.gap * 100).toFixed(1)}%</title></rect>`;
+        bars += `<text x="${cx}" y="${H - 22}" text-anchor="middle" font-size="12" fill="${mu}">${r.environment.replace('_', ' ')}</text>`;
+        bars += `<text x="${cx + 1 + bw / 2}" y="${Math.max(PT + 10, yPos(r.gap) - 4)}" text-anchor="middle" font-size="12" font-weight="bold" fill="${fg}">${(r.gap * 100).toFixed(0)}%</text>`;
+      });
+      const legend = `<rect x="${PL}" y="4" width="12" height="12" fill="${cOld}" opacity="0.75" /><text x="${PL + 16}" y="14" font-size="12" fill="${fg}">รุ่นของพี่นาย</text>
+                      <rect x="${PL + 125}" y="4" width="12" height="12" fill="${cNew}" /><text x="${PL + 141}" y="14" font-size="12" fill="${fg}">รุ่นของพี่พี-เกน-อชิ-เพิ้ด</text>`;
+      document.getElementById('weatherChart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[400px] h-auto">${grid}${bars}${legend}</svg>`;
+    }
+
+    function renderMultiFrameChart() {
+      const C = D.benchmark_c_multiframe;
+      document.getElementById('mfK1').textContent = pct(C.k1_single.overall_acc);
+      document.getElementById('mfK2').textContent = pct(C.k2_same_pose.overall_acc);
+      const mfDelta = ((C.k5_multi_aspect.overall_acc - C.k1_single.overall_acc) * 100).toFixed(1);
+      document.getElementById('mfK5').textContent = pct(C.k5_multi_aspect.overall_acc) + ` (+${mfDelta}pp)`;
+      const pts = C.distances.map(d => ({
+        x: d,
+        k1: C.k1_single.small_by_distance[String(d)] || 0,
+        k2: C.k2_same_pose.small_by_distance[String(d)] || 0,
+        k5: C.k5_multi_aspect.small_by_distance[String(d)] || 0,
+      }));
+      renderLineSvg('multiFrameChart', pts, [
+        { key: 'k1', label: 'K=1 (โดรนเล็ก)', varName: '--muted-foreground', fb: '#9ca3af', dash: true },
+        { key: 'k2', label: 'K=2 มุมเดิม', varName: '--warning', fb: '#f59e0b' },
+        { key: 'k5', label: 'K=5 หลายมุม (Deskewed)', varName: '--success', fb: '#10b981', bold: true },
+      ], 1.0);
+    }
+
+    function renderFeatureImp() {
+      const top = D.top_features_gap.slice(0, 12);
+      const maxImp = top[0].importance;
+      document.getElementById('featImportance').innerHTML = top.map(f => {
+        const w = (f.importance / maxImp) * 100;
+        const isNew = ['iqr_x','iqr_y','iqr_z','norm_return_r2','clean_ratio','int_p25','int_p75','int_p50','int_p90','aspect_max_mid'].includes(f.name);
+        return `<div class="space-y-0.5">
+          <div class="flex justify-between font-mono text-xs">
+            <span><strong>${f.name}</strong> ${isNew ? '<span class="text-[var(--success)] font-sans font-semibold">· ฟีเจอร์ใหม่</span>' : ''}</span>
+            <span>${f.importance.toLocaleString()}</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
+            <div style="width:${w.toFixed(1)}%" class="h-full ${isNew ? 'bg-[var(--primary)]' : 'bg-[var(--muted-foreground)]'}"></div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderAllCharts() {
+      setDistMode(distMode);
+      setWeatherMode(weatherMode);
+      renderMultiFrameChart();
+      renderFeatureImp();
+    }
+
+    // ---------- Tab 2: 3D Demo ----------
+    let demoYaw = -0.65, demoPitch = 0.35, demoDrag = false, lx = 0, ly = 0;
+
+    function initDemoTab() {
+      // Verified production CLI cards
+      const cliList = [
+        ['WF20 · 10m ฝนตกหนัก (repeat=2)', 'wf20', D.verified_cli_outputs.wf20_10m_heavy_rain],
+        ['SHARK-D · 50m หมอกลงจัด (repeat=2)', 'shark', D.verified_cli_outputs.shark_50m_fog],
+        ['ANAFI USA · 10m ฟ้าใส (repeat=2)', 'anafi_usa', D.verified_cli_outputs.anafi_usa_10m_clear_day],
+      ];
+      document.getElementById('prodCliCards').innerHTML = cliList.map(([title, expected, out]) => `
+        <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1">
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-bold">${title}</span>
+            <span class="px-1.5 py-0.5 rounded bg-[var(--success)] text-[var(--primary-foreground)] font-mono font-bold">✓ ถูกต้อง</span>
+          </div>
+          <div class="text-[var(--muted-foreground)] font-mono">จุดคลีน: ${out.clean_target_points}/${out.raw_points} (ตัดขยะ ${out.removed_clutter_points}) · R≈${out.estimated_range_m}m</div>
+          <div class="font-mono font-semibold">${out.level1_group.label} (${pct(out.level1_group.confidence)}) → ${out.level2_category.label}</div>
+          <div class="font-mono text-[var(--primary)] font-bold">Model: ${out.level3_model.drone_id} (${pct(out.level3_model.confidence)})</div>
+        </div>
+      `).join('');
+
+      const sel = document.getElementById('demoCaseSel');
+      D.demo_cases.forEach((c, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `#${i + 1} ${c.true_model} · ${c.distance_m}m · ${c.environment} [${c.gap_correct ? 'PGAP ✓' : 'PGAP ✗'} | ${c.pnine_correct ? 'P9 ✓' : 'P9 ✗'}]`;
+        sel.appendChild(opt);
+      });
+      sel.value = '2'; // DroneHunter heavy_rain showcase first!
+
+      const cv = document.getElementById('demoCanvas');
+      cv.addEventListener('mousedown', e => { demoDrag = true; lx = e.clientX; ly = e.clientY; });
+      window.addEventListener('mouseup', () => demoDrag = false);
+      window.addEventListener('mousemove', e => {
+        if (!demoDrag) return;
+        demoYaw += (e.clientX - lx) * 0.01;
+        demoPitch = Math.max(-1.4, Math.min(1.4, demoPitch + (e.clientY - ly) * 0.01));
+        lx = e.clientX; ly = e.clientY;
+        drawDemo3D();
+      });
+      cv.addEventListener('touchstart', e => { if (e.touches.length === 1) { demoDrag = true; lx = e.touches[0].clientX; ly = e.touches[0].clientY; } }, { passive: true });
+      cv.addEventListener('touchend', () => demoDrag = false);
+      cv.addEventListener('touchmove', e => {
+        if (!demoDrag || e.touches.length !== 1) return;
+        demoYaw += (e.touches[0].clientX - lx) * 0.012;
+        demoPitch = Math.max(-1.4, Math.min(1.4, demoPitch + (e.touches[0].clientY - ly) * 0.012));
+        lx = e.touches[0].clientX; ly = e.touches[0].clientY;
+        drawDemo3D();
+      }, { passive: true });
+
+      selectDemoCase();
+    }
+
+    function renderTop3Card(title, ok, top3, isNew) {
+      const badge = ok
+        ? `<span class="px-1.5 py-0.5 rounded bg-[var(--success)] text-[var(--primary-foreground)] font-bold">✓ ถูกต้อง</span>`
+        : `<span class="px-1.5 py-0.5 rounded bg-[var(--error)] text-[var(--primary-foreground)] font-bold">✗ ทายผิด</span>`;
+      const bars = top3.map((t, i) => `
+        <div class="space-y-0.5">
+          <div class="flex justify-between font-mono text-xs">
+            <span class="${i === 0 ? 'font-bold' : ''}">${i + 1}. ${t.drone_id}</span>
+            <span>${pct(t.prob)}</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+            <div style="width:${Math.max(2, t.prob * 100)}%" class="h-full ${isNew ? 'bg-[var(--primary)]' : 'bg-[var(--muted-foreground)]'}"></div>
+          </div>
+        </div>
+      `).join('');
+      return `<div class="flex items-center justify-between gap-2"><span class="font-bold">${title}</span>${badge}</div><div class="space-y-1.5">${bars}</div>`;
+    }
+
+    function selectDemoCase() {
+      const c = D.demo_cases[Number(document.getElementById('demoCaseSel').value)];
+      document.getElementById('demoGroundTruth').innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="font-bold">เฉลยจริง: ${c.true_model}</span>
+          <span class="font-mono px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">${c.eval_mode === 'unseen_weather' ? 'Unseen Weather' : 'Standard'}</span>
+        </div>
+        <div class="font-mono text-[var(--muted-foreground)]"><code>${c.true_drone_id}</code> · ${c.true_category}</div>
+        <div class="grid grid-cols-2 gap-1.5 font-mono pt-1">
+          <div class="p-1.5 rounded bg-[var(--background)]">Raw: <strong>${c.n_raw}</strong> pts<br/>BBox: ${c.raw_bbox.join('×')}m</div>
+          <div class="p-1.5 rounded bg-[var(--background)]">Clean: <strong>${c.n_kept}</strong> (ตัด ${c.n_removed})<br/>BBox: ${c.cln_bbox.join('×')}m</div>
+        </div>
+        <div class="font-mono font-semibold text-[var(--success)]">True BBox: ${c.tru_bbox.join('×')}m · Denoiser F1 = ${c.den_f1.toFixed(3)}</div>
+      `;
+      document.getElementById('demoPredPnine').innerHTML = renderTop3Card("รุ่นของพี่นาย (RF Raw)", c.pnine_correct, c.pnine_top3, false);
+      document.getElementById('demoPredPgap').innerHTML = renderTop3Card("พี่พี-เกน-อชิ-เพิ้ด (LGB Clean)", c.gap_correct, c.gap_top3, true);
+      resizeDemoCanvas();
+    }
+
+    function resizeDemoCanvas() {
+      const cv = document.getElementById('demoCanvas');
+      if (!cv || cv.clientWidth === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      cv.width = cv.clientWidth * dpr;
+      cv.height = cv.clientHeight * dpr;
+      drawDemo3D();
+    }
+
+    function drawDemo3D() {
+      const cv = document.getElementById('demoCanvas');
+      if (!cv || cv.width === 0) return;
+      const ctx = cv.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const W = cv.clientWidth, H = cv.clientHeight;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, W, H);
+
+      const c = D.demo_cases[Number(document.getElementById('demoCaseSel').value)];
+      const mode = document.getElementById('viewModeSel').value;
+      const cOk = cssVar('--success', '#10b981');
+      const cBad = cssVar('--error', '#ef4444');
+      const cPri = cssVar('--primary', '#3b82f6');
+      const cWarn = cssVar('--warning', '#f59e0b');
+      const cMu = cssVar('--muted-foreground', '#9ca3af');
+      const cBd = cssVar('--border', '#4b5563');
+
+      const pts = c.pts.filter(p => mode !== 'cleaned_only' || p[5] === 1);
+      if (!pts.length) { ctx.restore(); return; }
+      const tgt = c.pts.filter(p => p[4] === 1);
+      const ref = tgt.length ? tgt : pts;
+      const cx = ref.reduce((s, p) => s + p[0], 0) / ref.length;
+      const cy = ref.reduce((s, p) => s + p[1], 0) / ref.length;
+      const cz = ref.reduce((s, p) => s + p[2], 0) / ref.length;
+
+      let maxSpan = 10;
+      pts.forEach(p => { maxSpan = Math.max(maxSpan, Math.abs(p[0] - cx), Math.abs(p[1] - cy), Math.abs(p[2] - cz)); });
+      const zoom = Number(document.getElementById('demoZoom').value) / 100;
+      const scale = (Math.min(W, H) * 0.36 * zoom) / maxSpan;
+      document.getElementById('demoCanvasNote').textContent = `${c.distance_m}m · yaw ${c.yaw_deg}° · ${c.environment} (show ${pts.length}/${c.n_raw} pts)`;
+
+      const cyaw = Math.cos(demoYaw), syaw = Math.sin(demoYaw);
+      const cp = Math.cos(demoPitch), sp = Math.sin(demoPitch);
+      const proj = (dx, dy, dz) => {
+        const x1 = dx * cyaw - dy * syaw;
+        const y1 = dx * syaw + dy * cyaw;
+        const z2 = dz * cp - x1 * sp;
+        return [W / 2 + y1 * scale, H / 2 - z2 * scale, dz * sp + x1 * cp];
+      };
+
+      const axLen = maxSpan * 0.65;
+      [['+X', axLen, 0, 0], ['+Y', 0, axLen, 0], ['+Z', 0, 0, axLen]].forEach(([lbl, ax, ay, az]) => {
+        const p0 = proj(0, 0, 0), p1 = proj(ax, ay, az);
+        ctx.strokeStyle = cBd; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+        ctx.fillStyle = cMu; ctx.font = '12px monospace'; ctx.fillText(lbl, p1[0] + 4, p1[1] + 4);
+      });
+
+      const rendered = pts.map(p => {
+        const [sx, sy, depth] = proj(p[0] - cx, p[1] - cy, p[2] - cz);
+        return { sx, sy, depth, inten: p[3], trueTgt: p[4] === 1, kept: p[5] === 1 };
+      }).sort((a, b) => a.depth - b.depth);
+
+      rendered.forEach(r => {
+        let col = cPri, rad = 3.2;
+        if (mode === 'raw') {
+          col = cPri;
+          rad = Math.max(2.5, Math.min(4.8, 2.2 + r.inten / 22));
+        } else if (mode === 'cleaned_only') {
+          col = cOk;
+          rad = Math.max(2.8, Math.min(5.0, 2.5 + r.inten / 22));
+        } else if (mode === 'denoised') {
+          col = r.kept ? cOk : cBad;
+          rad = r.kept ? Math.max(2.8, Math.min(4.8, 2.4 + r.inten / 24)) : 3.8;
+        } else {
+          col = r.trueTgt ? cOk : cWarn;
+          rad = r.trueTgt ? 3.5 : 3.8;
+        }
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(r.sx, r.sy, rad, 0, Math.PI * 2);
+        ctx.fill();
+        if ((mode === 'denoised' && !r.kept) || (mode === 'truth' && !r.trueTgt)) {
+          ctx.strokeStyle = cMu; ctx.lineWidth = 0.8; ctx.stroke();
+        }
+      });
+      ctx.restore();
+    }
+
+    // ---------- Tab 3: Module 3 Simulator ----------
+    let curCsvText = '';
+    function initSimTab() {
+      const sel = document.getElementById('simDrone');
+      D.catalog.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.drone_id;
+        opt.textContent = `#${c.no} ${c.model} (${c.drone_id}) · Tier ${c.tier}`;
+        sel.appendChild(opt);
+      });
+      loadSimPreset('wf20_10m_heavy_rain');
+    }
+
+    function loadSimPreset(key) {
+      if (key === 'wf20_10m_heavy_rain') {
+        document.getElementById('simDrone').value = 'wf20';
+        document.getElementById('simDist').value = 10;
+        document.getElementById('simYaw').value = '45';
+        document.getElementById('simEnv').value = 'heavy_rain';
+        document.getElementById('simFrames').value = '1';
+      } else if (key === 'shark_50m_fog') {
+        document.getElementById('simDrone').value = 'shark';
+        document.getElementById('simDist').value = 50;
+        document.getElementById('simYaw').value = '45';
+        document.getElementById('simEnv').value = 'fog';
+        document.getElementById('simFrames').value = '1';
+      } else {
+        document.getElementById('simDrone').value = 'anafi_usa';
+        document.getElementById('simDist').value = 10;
+        document.getElementById('simYaw').value = '45';
+        document.getElementById('simEnv').value = 'clear_day';
+        document.getElementById('simFrames').value = '1';
+      }
+      updateSimPreview();
+    }
+
+    function updateSimPreview() {
+      const did = document.getElementById('simDrone').value;
+      const dist = Number(document.getElementById('simDist').value) || 10;
+      const yaw = document.getElementById('simYaw').value;
+      const env = document.getElementById('simEnv').value;
+      const k = document.getElementById('simFrames').value;
+      const presetKey = `${did}_${dist}m_${env}`;
+      const info = D.catalog.find(x => x.drone_id === did);
+      const pv = D.sim_previews[presetKey];
+
+      if (pv && k === '1' && yaw === '45') {
+        curCsvText = pv.head + '\n';
+        document.getElementById('simMetaBox').innerHTML = `
+          <div>✓ ไฟล์จริงจากชุดข้อมูล: <code>${pv.rel}</code></div>
+          <div>จำนวนแถว: <strong>${pv.n_rows}</strong> จุด · SHA-256: <code>${pv.sha256}</code></div>`;
+        document.getElementById('simCsvPreview').textContent = pv.head;
+        document.getElementById('simCommandBox').textContent = `python3 predict_cli.py ".../Drone_Dataset_71/${pv.rel}"`;
+        document.getElementById('simJsonOutput').textContent = JSON.stringify(D.verified_cli_outputs[presetKey], null, 2);
+      } else {
+        const fakePath = `${String(info.no).padStart(2, '0')}_${did}/frames/${did}_d${String(dist).padStart(3, '0')}m_yaw${String(yaw).padStart(3, '0')}_${env}_r1.csv`;
+        curCsvText = `catalog_no,drone_id,model,airframe_category,yaw_deg,distance_m,environment,repeat,frame_id,point_count,point_id,x_m,y_m,z_m,intensity,range_m,azimuth_deg,elevation_deg,label,strict_roi,part\n${info.no},${did},"${info.model}",${info.airframe_category},${yaw},${dist},${env},1,1,1,0,${dist.toFixed(3)},0.000,0.000,15,${dist.toFixed(3)},0.000,0.000,target,1,body\n`;
+        document.getElementById('simMetaBox').innerHTML = `
+          <div>สเปกไฟล์คำขอจำลอง: <code>${fakePath}</code></div>
+          <div>ขนาดหุ่นจริง: ${info.L}×${info.W}×${info.H}m · Tier ${info.tier} (${info.basis}) · K=${k} เฟรม</div>`;
+        document.getElementById('simCsvPreview').textContent = `// กดปุ่ม Preset 3 เคสด้านบนเพื่อดูผลรัน CSV+JSON จริงจากเครื่อง\n` + curCsvText.trim();
+        document.getElementById('simCommandBox').textContent = k === '1'
+          ? `python3 predict_cli.py ".../Drone_Dataset_71/${fakePath}"`
+          : `python3 predict_cli.py ".../${did}_d${String(dist).padStart(3, '0')}m_yaw${String(yaw).padStart(3, '0')}_${env}_r1.csv" ".../_r2.csv"`;
+        document.getElementById('simJsonOutput').textContent = JSON.stringify({
+          note: "ตัวอย่างรูปแบบ JSON Contract (กดปุ่ม Preset ด้านบนเพื่อดูผลทำนายจริงจาก gap_ai_v1.joblib)",
+          expected_module: "P'Pee-Gain-Achi-Pird AI v1 (รุ่นของพี่พี-เกน-อชิ-เพิ้ด)",
+          requested_target: { drone_id: did, model: info.model, class_group: info.class_group, airframe_category: info.airframe_category },
+          params: { distance_m: dist, yaw_deg: Number(yaw), environment: env, window_frames_k: Number(k), settle_frames: 3 }
+        }, null, 2);
+      }
+    }
+
+    function downloadSampleCsv() {
+      const did = document.getElementById('simDrone').value;
+      const dist = document.getElementById('simDist').value;
+      const env = document.getElementById('simEnv').value;
+      const blob = new Blob([curCsvText], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${did}_d${dist}m_${env}_sample.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ---------- Theme & Resize Sync ----------
+    window.addEventListener('resize', () => {
+      if (activeTab === 2) resizeDemoCanvas();
+    });
+    window.addEventListener('themechange', () => {
+      if (activeTab === 1) renderAllCharts();
+      if (activeTab === 2) drawDemo3D();
+    });
+
+    // Init
+    initScorecard();
+    initDemoTab();
+    initSimTab();
+    setTab(0);
+  </script>
+</body>
+</html>

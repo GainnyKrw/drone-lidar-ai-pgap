@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Module 1: AI Drone Point Cloud Classification — Complete Slide Deck & Data Explorer</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen p-3 sm:p-6">
+  <div class="max-w-6xl mx-auto space-y-4">
+
+    <!-- Top Navigation Chrome -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">MUICT Senior Project · Module 1 Master Deck</div>
+          <h1 class="text-base sm:text-xl font-bold truncate">AI จำแนกชนิดโดรนจาก 3D LiDAR Point Cloud — สรุปครบทุกข้อมูลในที่เดียว</h1>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="toggleViewBtn" onclick="toggleAllView()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 transition">
+            กางอ่านรวดเดียว 10 หน้า
+          </button>
+          <div id="navBtns" class="flex items-center gap-1.5">
+            <button onclick="prevSlide()" id="prevBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition">← ก่อนหน้า</button>
+            <span id="slideCounter" class="text-xs font-mono font-semibold px-2 tabular-nums">1 / 10</span>
+            <button onclick="nextSlide()" id="nextBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">ถัดไป →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slide Tabs Strip -->
+      <div id="slideTabs" class="flex gap-1.5 overflow-x-auto pb-1 whitespace-nowrap text-xs"></div>
+    </header>
+
+    <!-- ==================== SLIDE 1 ==================== -->
+    <section class="slide-panel bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-6 space-y-5" data-title="1. ภาพรวมโมดูล 1">
+      <div class="border-b border-[var(--card-border)] pb-3">
+        <span class="text-xs font-mono font-semibold text-[var(--primary)]">SLIDE 01 / 10 · บทบาทของเราในทีม 3 คน</span>
+        <h2 class="text-lg sm:text-2xl font-bold mt-1">โมดูล 1 ทำอะไรแน่? (พูดให้เข้าใจใน 1 นาที)</h2>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">อาจารย์โจ๊กแบ่งโปรเจคออกเป็น 3 โมดูล (3 คน) โดยโมดูล 1 ของเราคือ <strong>"สมอง AI จำแนกชนิดโดรนจากกลุ่มจุดเลเซอร์ 3 มิติ (Point Cloud)"</strong> ของเซ็นเซอร์ Livox Avia</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-2">
+          <div class="text-xs font-bold text-[var(--muted-foreground)]">เพื่อนคนที่ 2 · โมดูล 2</div>
+          <div class="text-sm font-bold">อัปเกรดหุ่น 3D โดรน & บินใน Gazebo</div>
+          <p class="text-xs text-[var(--muted-foreground)]">แก้หุ่นโดรนที่พี่นายต่อจากกล่องสี่เหลี่ยมคร่าวๆ (Boxy Shapes) ให้เป็น 3D Mesh สมจริงตามขนาดจริง แล้วสั่งบินในโปรแกรมจำลอง Gazebo</p>
+        </div>
+        <div class="p-4 rounded-xl border-2 border-[var(--primary)] bg-[var(--background)] space-y-2">
+          <div class="text-xs font-bold text-[var(--primary)]">งานหลักของเรา · โมดูล 1</div>
+          <div class="text-sm font-bold">AI Classification จาก Point Cloud</div>
+          <p class="text-xs text-[var(--muted-foreground)]">รับไฟล์กลุ่มจุด 3 มิติ <code>(x, y, z, intensity)</code> → กรองเม็ดฝน/หมอกทิ้ง → วิเคราะห์รูปทรง 3D + รวมหลายเฟรม → ทายว่าเป็นโดรนกลุ่มไหน ตระกูลอะไร และรุ่นไหน พร้อม % ความมั่นใจ</p>
+        </div>
+        <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-2">
+          <div class="text-xs font-bold text-[var(--muted-foreground)]">เพื่อนคนที่ 3 · โมดูล 3</div>
+          <div class="text-sm font-bold">App UI ตั้งพารามิเตอร์ & เก็บข้อมูล</div>
+          <p class="text-xs text-[var(--muted-foreground)]">สร้างหน้าจอตั้งค่ารุ่นโดรน ระยะห่าง มุมหัน สภาพอากาศ เพื่อสั่ง Gazebo เก็บไฟล์ CSV อัตโนมัติ แล้วส่งไฟล์นั้นมาเรียก AI ของเราโชว์ผลบนหน้าจอ</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="p-3 rounded-lg bg-[var(--secondary)]">
+          <div class="text-xs text-[var(--muted-foreground)]">ข้อมูลพร้อมเทรนทันที</div>
+          <div class="text-lg sm:text-xl font-bold font-mono">99,400 เฟรม</div>
+          <div class="text-xs text-[var(--muted-foreground)]">ไม่ต้องรอเพื่อนเจนใหม่ เริ่มได้เลย</div>
+        </div>
+        <div class="p-3 rounded-lg bg-[var(--secondary)]">
+          <div class="text-xs text-[var(--muted-foreground)]">จำนวนโดรนทั้งหมด</div>
+          <div class="text-lg sm:text-xl font-bold font-mono">71 รุ่น</div>
+          <div class="text-xs text-[var(--muted-foreground)]">แบ่งเป็น 2 กลุ่มใหญ่ · 18 ตระกูล</div>
+        </div>
+        <div class="p-3 rounded-lg bg-[var(--secondary)]">
+          <div class="text-xs text-[var(--muted-foreground)]">ระยะยิง & สภาพอากาศ</div>
+          <div class="text-lg sm:text-xl font-bold font-mono">10–200 m</div>
+          <div class="text-xs text-[var(--muted-foreground)]">5 มุม Yaw · 7 สภาพอากาศ</div>
+        </div>
+        <div class="p-3 rounded-lg bg-[var(--secondary)]">
+          <div class="text-xs text-[var(--muted-foreground)]">จุดอ่อนงานเดิมที่ต้องแก้</div>
+          <div class="text-lg sm:text-xl font-bold font-mono text-[var(--error)]">10.9%</div>
+          <div class="text-xs text-[var(--muted-foreground)]">ความแม่นฟีเจอร์เดิมเมื่อเจอฝน/หมอก</div>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-lg border border-[var(--card-border)] bg-[var(--background)] text-xs space-y-1">
+        <div class="font-bold">ทำไมรุ่นพี่ (พี่นาย ChayaNine) ถึงยังทำ AI จำแนกไม่เสร็จ?</div>
+        <p class="text-[var(--muted-foreground)]">พี่นายใช้เวลา 95% ไปกับการสร้างระบบจำลองฟิสิกส์ของเซ็นเซอร์ Livox Avia และเจนดาต้า 71 รุ่นจนเสร็จเมื่อ ธ.ค. 2026 ส่วนตัวจำแนกพี่นายเคยลองทำแบบง่ายๆ แค่ครั้งเดียวตอน มิ.ย. 2026 กับโดรน 7 ตัวแรก ซึ่งจำแนกโดรนเล็กถูกแค่ระยะไม่เกิน 5–10 เมตร เกินนั้นทายผิดหมด งานสร้าง AI ตัวจริงบนชุดข้อมูลใหญ่จึงเป็นโจทย์ของโมดูล 1 เต็มตัว</p>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 2 ==================== -->
+    <section class="slide-panel bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-6 space-y-5 hidden" data-title="2. เทียบข้อมูลทั้ง 4 ชุด">
+      <div class="border-b border-[var(--card-border)] pb-3">
+        <span class="text-xs font-mono font-semibold text-[var(--primary)]">SLIDE 02 / 10 · Data Inventory ทั้งหมดในไฟล์ 6.5 GB</span>
+        <h2 class="text-lg sm:text-2xl font-bold mt-1">ในซิปรุ่นพี่มีข้อมูลอยู่ 4 ชุด — เราต้องใช้ชุดไหนเป็นหลัก?</h2>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">เปิดซิปมาเจอไฟล์แสนกว่าไฟล์ไม่ต้องงง เพราะมันคือวิวัฒนาการการเก็บข้อมูลของพี่นาย 4 ยุค สรุปเทียบชัดเจนในตารางเดียว:</p>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-left bg-[var(--secondary)]">
+              <th class="p-2.5 font-bold">ชื่อชุดข้อมูล & เดือนที่สร้าง</th>
+              <th class="p-2.5 font-bold">จำนวนโดรน</th>
+              <th class="p-2.5 font-bold">จำนวนตัวอย่าง</th>
+              <th class="p-2.5 font-bold">ข้อมูลข้างในมีอะไรบ้าง?</th>
+              <th class="p-2.5 font-bold">บทบาทในโมดูล 1 ของเรา</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--card-border)]">
+            <tr>
+              <td class="p-2.5 font-semibold">1. Phase 2 Classifier CSV<br/><span class="text-[var(--muted-foreground)] font-normal">มิ.ย. 2026 · Data/Drone/Info/62/</span></td>
+              <td class="p-2.5 font-mono">7 รุ่น</td>
+              <td class="p-2.5 font-mono">252 แถว</td>
+              <td class="p-2.5 text-[var(--muted-foreground)]">ตารางฟีเจอร์ DBSCAN ยุคแรก ระยะ 1–200m วันฟ้าใสอย่างเดียว (สเกลโมเดลบางตัวยังไม่แก้)</td>
+              <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-[var(--secondary)] font-semibold">อ้างอิงประวัติเดิม</span><br/><span class="text-[var(--muted-foreground)]">ใช้อ้างอิงในเล่มว่าของเดิมเคยตันที่ระยะ 10m</span></td>
+            </tr>
+            <tr>
+              <td class="p-2.5 font-semibold">2. Verified Evidence v1<br/><span class="text-[var(--muted-foreground)] font-normal">ก.ค. 2026 · verified-release-v1/</span></td>
+              <td class="p-2.5 font-mono">10 รุ่น<br/><span class="text-[var(--muted-foreground)]">(7 หลัก + WF 3)</span></td>
+              <td class="p-2.5 font-mono">5,150 แถว</td>
+              <td class="p-2.5 text-[var(--muted-foreground)]">ตารางบันทึกจำนวนจุดที่ยิงจริงใน ROS2/Gazebo (4,190 เฟรมจริง + 700 สังเคราะห์) เฉพาะวันฟ้าใส (ไฟล์ .pcd ติด Git LFS)</td>
+              <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-[var(--secondary)] font-semibold">ตัวเทียบความสมจริง</span><br/><span class="text-[var(--muted-foreground)]">ใช้เช็คจำนวนจุดอ้างอิงและกฎเหล็ก 22 ข้อ</span></td>
+            </tr>
+            <tr>
+              <td class="p-2.5 font-semibold">3. Separate XYZ 52k<br/><span class="text-[var(--muted-foreground)] font-normal">ส.ค. 2026 · Data/Drone/XYZ/00..ff/</span></td>
+              <td class="p-2.5 font-mono">52 รุ่น</td>
+              <td class="p-2.5 font-mono">52,000 ไฟล์ .xyz<br/><span class="text-[var(--muted-foreground)]">(มีจุด 31,340 ไฟล์)</span></td>
+              <td class="p-2.5 text-[var(--muted-foreground)]">พิกัด <code>X Y Z</code> เปล่าๆ (รวม 360,260 จุด) 5 อากาศ × 5 มุม × 20 ระยะ <strong>ไม่มี intensity, ไม่มีจุด clutter ฝน, ไม่บอกชิ้นส่วน</strong></td>
+              <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-[var(--secondary)] font-semibold">ชุดทดสอบเสริม (Pure XYZ)</span><br/><span class="text-[var(--muted-foreground)]">ใช้เทสต์กรณีเซ็นเซอร์ส่งมาแค่ XYZ ล้วนๆ</span></td>
+            </tr>
+            <tr class="bg-[var(--secondary)]/40">
+              <td class="p-2.5 font-bold text-[var(--primary)]">4. Drone_Dataset_71 (ชุดหลัก!)<br/><span class="text-[var(--muted-foreground)] font-normal">ธ.ค. 2026 · Data/Drone/XYZ/Drone_Dataset_71/</span></td>
+              <td class="p-2.5 font-mono font-bold">71 รุ่น</td>
+              <td class="p-2.5 font-mono font-bold">99,400 เฟรม .csv<br/><span class="text-[var(--muted-foreground)] font-normal">(5.57 GB ครบ 100%)</span></td>
+              <td class="p-2.5">ครบที่สุด! พิกัด <code>x_m, y_m, z_m, intensity</code> + มุมยิง + แยกจุดโดรน <code>target</code> กับเม็ดฝน/หมอก <code>clutter</code> + ชิ้นส่วน <code>part</code> 34 แบบ + หุ่นต้นแบบ 20,000 จุดทุกรุ่น</td>
+              <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">ใช้เทรน & วัดผลหลัก 100%</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="p-3.5 rounded-lg border border-[var(--card-border)] bg-[var(--background)] space-y-1">
+          <div class="font-bold">นอกจาก 4 ชุดนี้ ยังมีข้อมูล Unity อีกนิดหน่อย (ก.ย. 2026)</div>
+          <p class="text-[var(--muted-foreground)]">อยู่ใน <code>UnitySimulate/LivoxDronePointCounter/</code> มีผลทดสอบยิงใส่โดรน <strong>Indago 3</strong> และ <strong>WF20</strong> ตอนกำลังวิ่งด้วยความเร็ว 0.25 และ 0.50 m/s แล้วรวม 1, 2, 5, 10, 20, 50 สแกน ใช้เป็นหลักฐานอธิบายเรื่อง <strong>Multi-Frame Motion Smear (ภาพจุดยืดเบลอตอนโดรนขยับ)</strong> ได้ดีมาก</p>
+        </div>
+        <div class="p-3.5 rounded-lg border border-[var(--card-border)] bg-[var(--background)] space-y-1">
+          <div class="font-bold">ระวังเรื่องไฟล์ที่ติด Git LFS (130 ไบต์)</div>
+          <p class="text-[var(--muted-foreground)]">ไฟล์พวก <code>.stl, .pcd, .ply, .png, .xlsx, .pdf</code> ในซิปเป็นแค่ตัวชี้ตำแหน่ง LFS เปิดตรงๆ ไม่ได้ <strong>แต่ไม่ต้องห่วง</strong> เพราะข้อมูลทุกจุดของ <code>Drone_Dataset_71</code> และ <code>52k XYZ</code> เป็นไฟล์ <code>.csv</code> และ <code>.xyz</code> ของจริงครบทุกไบต์ เทรน AI ได้ 100%</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 3 ==================== -->
+    <section class="slide-panel bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-6 space-y-5 hidden" data-title="3. สรุปโดรนมีกี่ตัว">
+      <div class="border-b border-[var(--card-border)] pb-3">
+        <span class="text-xs font-mono font-semibold text-[var(--primary)]">SLIDE 03 / 10 · เจาะลึกจำนวนโดรน & เกรดความน่าเชื่อถือของหุ่น 3D</span>
+        <h2 class="text-lg sm:text-2xl font-bold mt-1">สรุปโดรนมีกี่ตัวกันแน่? (7 → 10 → 29 → 71 ตัว)</h2>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">คำตอบสั้นที่สุด: <strong>มีทั้งหมด 71 ตัว</strong> (เป็นโดรนปีกตรึง <code>FIXED_WING</code> 51 ตัว และโดรนใบพัด <code>ROTORCRAFT</code> 20 ตัว) แต่พี่นายไม่ได้มีไฟล์ 3D แท้ครบ 71 ตัว จึงแบ่งคุณภาพหุ่นออกเป็น <strong>3 เกรด (3 Tiers)</strong> ที่นายต้องรู้เพื่อไม่ให้โดนอาจารย์จับผิด:</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div class="p-4 rounded-xl border-2 border-[var(--success)] bg-[var(--background)] space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[var(--success)]">TIER 1 · หุ่นอ้างอิงหลัก (Anchor)</span>
+            <span class="font-mono font-bold text-base">10 ตัว</span>
+          </div>
+          <p class="text-[var(--muted-foreground)]">เป็นโดรนที่มีผลยิงเทียบจริงใน Gazebo และ Unity แล้ว ความน่าเชื่อถือสูงสุด (ต้องเทสต์แยกโชว์เป็นตารางเอกเสมอ!):</p>
+          <ul class="space-y-1 list-disc pl-4">
+            <li><strong>7 ตัวหลักจาก Gazebo (<code>ANCHOR_GAZEBO_MESH</code>):</strong> <code>#1 ANAFI USA</code>, <code>#2 Coyote Block 3NK</code>, <code>#3 DroneHunter</code>, <code>#4 Indago 3</code>, <code>#5 KARGU</code>, <code>#6 MQ-9B SkyGuardian</code>, <code>#7 Pegasus Mini</code></li>
+            <li><strong>3 ตัวจาก Unity (<code>ANCHOR_UNITY_SURROGATE</code>):</strong> <code>#8 WF20</code>, <code>#9 WF31</code>, <code>#10 WF40</code> (ตระกูล WeFone ที่อาจารย์โจ๊กแคปส่งในแชท!)</li>
+          </ul>
+        </div>
+
+        <div class="p-4 rounded-xl border border-[var(--primary)] bg-[var(--background)] space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[var(--primary)]">TIER 2 · สเปกขนาดจริงสาธารณะ</span>
+            <span class="font-mono font-bold text-base">19 ตัว</span>
+          </div>
+          <p class="text-[var(--muted-foreground)]"><code>PUBLIC_SPEC_APPROX</code> — หุ่นประกอบจากรูปทรงมาตรฐานตามขนาด กว้าง×ยาว×สูง จริงจากโบรชัวร์ผู้ผลิต และคำนวณจำนวนจุดเทียบจาก Tier 1:</p>
+          <p class="font-mono text-[12px] leading-relaxed text-[var(--foreground)]">
+            #12 RQ-21A Blackjack, #13 Puma 3 AE, #14 ScanEagle 2, #16 ANKA III, #18 ASN-301, #19 CH-7, #20 GJ-11 Sharp Sword, #26 SHARK-D, #28 Skylark III, #30 MQ-25A Stingray, #32 RQ-4 Global Hawk, #34 Bayraktar TB2, #35 KIZILELMA, #38 TB001 Scorpion, #42 KUS-FS, #45 Heron MK II, #53 V-BAT 128, #57 WZ-7 Soar Dragon, #68 Ravn X
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl border border-[var(--warning)] bg-[var(--background)] space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[var(--warning)]">TIER 3 · หุ่นประมาณการ / สมมติ</span>
+            <span class="font-mono font-bold text-base">42 ตัว</span>
+          </div>
+          <p class="text-[var(--muted-foreground)]">โดรนทหารลับที่หาสเปกครบยาก พี่นายจึงประมาณขนาด/รูปทรงขึ้นมาเพื่อทดสอบสเกลระบบ 71 คลาส:</p>
+          <ul class="space-y-1 list-disc pl-4">
+            <li><strong>ประมาณขนาดความมั่นใจต่ำ (<code>ESTIMATED_LOW_CONFIDENCE</code>):</strong> 29 ตัว</li>
+            <li><strong>หุ่นสมมติแทนชั่วคราว (<code>PLACEHOLDER_ASSUMED</code>):</strong> 12 ตัว (เช่น <code>#69 Micro UAS</code> ขนาดจิ๋ว 20 ซม., <code>#71 W12</code>)</li>
+            <li><strong>หุ่นฝาแฝด (<code>ALIAS_OF_MQ9B</code>):</strong> 1 ตัว คือ <code>#63 MQ-9B SeaGuardian</code> ที่ใช้หุ่นเดียวกับ <code>#6 MQ-9B SkyGuardian</code> ขนาด `11.36×21.40×2.02m` เท่ากันเป๊ะ!</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-lg bg-[var(--secondary)] text-xs space-y-1.5">
+        <div class="font-bold">ความเชื่อมโยงระหว่างชุด 52 ตัว (ส.ค.) กับ 71 ตัว (ธ.ค.) และข้อระวังสำคัญมาก!</div>
+        <p class="text-[var(--muted-foreground)]">ชุด 71 ตัวเกิดจาก <strong>52 ตัวเดิม + เพิ่มใหม่ 19 ตัว</strong> (ตัวที่เพิ่มใหม่คือ <code>#8 WF20, #9 WF31, #10 WF40, #24 Viper, #43 CA-1 Europa, #44 MAUS, #46 N-Raven, #55 Cargo UAV, #58 HX-2, #59 SKYLORD, #60 Anshar, #63 MQ-9B SeaGuardian, #64 L-PGW100, #65 L-PGW300, #66 YFQ-42A, #67 YFQ-44A, #69 Micro UAS, #70 Hybrid UAV, #71 W12</code>)</p>
+        <p class="font-semibold">กลยุทธ์รายงานผลโมดูล 1 ให้ดูโปรสุดๆ: เวลาเทรนและวัดผล ให้โชว์ตารางเทียบ 3 ระดับเสมอ คือ (1) Benchmark 10 Anchor Drones, (2) Verified-Spec 29 Drones (Tier 1+2), และ (3) Full 70/71 Fleet (โดยยุบรวมคู่แฝด <code>mq9b</code> + <code>mq9b_seaguardian</code> หรือโชว์ให้เห็นว่ามันคือหุ่นเดียวกัน!)</p>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 4 ==================== -->
+    <section class="slide-panel bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-6 space-y-5 hidden" data-title="4. ชื่อคลาสที่ใช้จำแนก">
+      <div class="border-b border-[var(--card-border)] pb-3">
+        <span class="text-xs font-mono font-semibold text-[var(--primary)]">SLIDE 04 / 10 · Label Taxonomy & Naming Standard</span>
+        <h2 class="text-lg sm:text-2xl font-bold mt-1">การจำแนกจะเอาชื่ออะไร? (ผังชื่อคลาสมาตรฐาน 3 ระดับ ครบทุกชื่อ!)</h2>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">ห้ามตั้งชื่อคลาสขึ้นมาเองมั่วๆ ให้ใช้ <strong>ชื่อมาตรฐาน 3 ระดับ (Hierarchical Labels)</strong> ที่อยู่ในไฟล์ข้อมูลเลย เพราะที่ระยะไกลจุดน้อย AI จะยังตอบระดับที่ 1 และ 2 ได้แม่นยำ แม้จุดจะไม่พอฟันธงระดับที่ 3!</p>
+      </div>
+
+      <!-- Level 1 -->
+      <div class="space-y-2">
+        <div class="text-xs font-bold uppercase tracking-wide text-[var(--primary)]">ระดับที่ 1: <code>class_group</code> — แยกประเภทโครงสร้างหลัก (มี 2 ชื่อ)</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] flex items-center justify-between">
+            <div>
+              <div class="font-mono font-bold text-sm">ROTORCRAFT</div>
+              <div class="text-[var(--muted-foreground)]">โดรนปีกหมุน / หลายใบพัด / เฮลิคอปเตอร์ (ทรงจัตุรัสหรือก้อนมีขาตั้ง-ใบพัด)</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-[var(--secondary)] font-mono font-bold">20 รุ่น</span>
+          </div>
+          <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] flex items-center justify-between">
+            <div>
+              <div class="font-mono font-bold text-sm">FIXED_WING</div>
+              <div class="text-[var(--muted-foreground)]">โดรนปีกตรึง / ปีกสามเหลี่ยม / VTOL มีปีก / โดรนยิงจากท่อ (ทรงกางปีกแบนกว้าง)</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-[var(--secondary)] font-mono font-bold">51 รุ่น</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level 2 (All 18 categories dynamically populated) -->
+      <div class="space-y-2">
+        <div class="text-xs font-bold uppercase tracking-wide text-[var(--primary)]">ระดับที่ 2: <code>airframe_category</code> — แยกตระกูลรูปทรงโดรน (ครบทั้ง 18 ชื่อมาตรฐาน)</div>
+        <div id="cat18Grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs"></div>
+      </div>
+
+      <!-- Level 3 + Readiness Gate -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div class="p-3.5 rounded-lg border border-[var(--card-border)] bg-[var(--background)] space-y-1.5">
+          <div class="font-bold text-[var(--primary)]">ระดับที่ 3: <code>drone_id</code> — ชื่อรหัสรุ่นเฉพาะเจาะจง (71 ชื่อ)</div>
+          <p class="text-[var(--muted-foreground)]">ใช้ตัวพิมพ์เล็กคั่นด้วยขีดล่างตามคอลัมน์ <code>drone_id</code> (ดูรายชื่อครบทั้ง 71 ตัวในสไลด์ที่ 8) เช่น <code>anafi_usa</code>, <code>coyote_block_3nk</code>, <code>dronehunter</code>, <code>indago_3</code>, <code>kargu</code>, <code>mq9b</code>, <code>pegasus_mini</code>, <code>wf20</code>, <code>wf31</code>, <code>wf40</code>, <code>shark</code>, <code>bayraktar_tb2</code> ฯลฯ พร้อมแสดงชื่อเต็ม <code>model</code> คู่กันบน UI</p>
+        </div>
+        <div class="p-3.5 rounded-lg border border-[var(--card-border)] bg-[var(--background)] space-y-1.5">
+          <div class="font-bold text-[var(--primary)]">กฎการรายงานผลตามจำนวนจุด (Confidence & Readiness Gate)</div>
+          <ul class="space-y-1 text-[var(--muted-foreground)]">
+            <li>• <code>NOT_DETECTED</code> (&lt; 3 จุดคลีน): แจ้งว่าไม่พบเป้าหมาย</li>
+            <li>• <code>DETECTION_ONLY</code> (3–7 จุด): ตอบ <strong>Level 1</strong> + Top-3 รุ่นที่เป็นไปได้</li>
+            <li>• <code>PARTIAL_FEATURES</code> (8–31 จุด): ตอบ <strong>Level 1 + Level 2</strong> + Top-3 รุ่น</li>
+            <li>• <code>CLASSIFICATION_READY</code> (≥ 32 จุด หรือความมั่นใจสูง): ฟันธงครบถึง <strong>Level 3 ชื่อรุ่น!</strong></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 5 ==================== -->
+    <section class="slide-panel bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-6 space-y-5 hidden" data-title="5. Point Cloud ควรเป็นไง">
+      <div class="border-b border-[var(--card-border)] pb-3">
+        <span class="text-xs font-mono font-semibold text-[var(--primary)]">SLIDE 05 / 10 · โครงสร้างข้อมูล Point Cloud ครบทุกคอลัมน์</span>
+        <h2 class="text-lg sm:text-2xl font-bold mt-1">Point Cloud คืออะไร และหน้าตาข้อมูลที่ดีควรเป็นยังไง?</h2>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">Point Cloud 1 เฟรม คือ <strong>"ตารางรายชื่อจุดเลเซอร์ที่สะท้อนกลับมาจากอากาศใน 1 รอบสแกน (0.1 วินาที)"</strong> โดย 1 แถว = 1 จุด มาดูของจริงทั้ง 21 คอลัมน์ในไฟล์ <code>frames/*.csv</code> กันชัดๆ:</p>
+      </div>
+
+      <!-- Sample CSV snippet -->
+      <div class="p-3 rounded-lg bg-[var(--secondary)] overflow-x-auto">
+        <div class="text-xs font-semibold mb-1.5">ตัวอย่างแถวจริงจากไฟล์ <code>01_anafi_usa/frames/anafi_usa_d010m_yaw000_clear_day_r1.csv</code>:</div>
+        <pre class="text-xs font-mono leading-relaxed text-[var(--code-foreground)]">x_m,    y_m,    z_m,   intensity, range_m, azimuth_deg, elevation_deg | label,   strict_roi, part
+10.025, -0.183,  0.114, 3,        10.028,  -1.048,       0.654        | target,  0,          arm
+9.976,  -0.112,  0.048, 8,         9.977,  -0.641,       0.277        | target,  1,          gear
+10.009, -0.167,  0.167, 10,       10.012,  -0.954,       0.957        | target,  0,          motor
+10.983, -0.527,  1.131, 9,        11.053,  -2.748,       5.882        | clutter, 0,          weather_or_noise  &lt;-- จุดขยะลอยห่างตัวโดรน 1 เมตร!</pre>
+      </div>
+
+      <!-- 3 Color-coded Column Groups -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div class="p-3.5 rounded-xl border-2 border-[var(--success)] bg-[var(--background)] space-y-2">
+          <div class="font-bold text-[var(--success)]">1. คอลัมน์ที่ใช้เป็น Input ของ AI ได้จริง (7 ตัว)</div>
+          <p class="text-[var(--muted-foreground)]">เซ็นเซอร์ LiDAR ของจริงและ Gazebo ส่งค่าเหล่านี้มาให้เสมอ:</p>
+          <ul class="space-y-1">
+            <li>• <code>x_m</code>: ระยะพุ่งไปข้างหน้าจากหน้าเลนส์ (เมตร)</li>
+            <li>• <code>y_m</code>: ระยะเยื้องซ้าย (+)/ขวา (-) (เมตร)</li>
+            <li>• <code>z_m</code>: ระยะสูง (+)/ต่ำ (-) กว่าระดับเซ็นเซอร์ (เมตร)</li>
+            <li>• <code>intensity</code>: ความแรงแสงสะท้อน (วัสดุแต่ละชิ้นสะท้อนไม่เท่ากัน เช่น โลหะมอเตอร์สะท้อนแรงกว่าใบพัด)</li>
+            <li>• <code>range_m, azimuth_deg, elevation_deg</code>: ระยะแนวทแยงและมุมกวาด (คำนวณจาก x,y,z ได้)</li>
+          </ul>
+        </div>
+
+        <div class="p-3.5 rounded-xl border border-[var(--warning)] bg-[var(--background)] space-y-2">
+          <div class="font-bold text-[var(--warning)]">2. ป้ายกำกับการทดลอง (11 ตัว · ห้ามป้อนเป็น Input!)</div>
+          <p class="text-[var(--muted-foreground)]">ใช้สำหรับเป็น <strong>เฉลยคลาส (Y)</strong> และใช้ <strong>แบ่งกลุ่ม Train/Test</strong> เท่านั้น:</p>
+          <ul class="space-y-1">
+            <li>• เฉลยคลาส: <code>catalog_no</code>, <code>drone_id</code>, <code>model</code>, <code>airframe_category</code></li>
+            <li>• เงื่อนไขจำลอง: <code>distance_m</code>, <code>yaw_deg</code>, <code>environment</code>, <code>repeat</code></li>
+            <li>• เลขลำดับ: <code>frame_id</code>, <code>point_count</code>, <code>point_id</code></li>
+            <li class="text-[var(--warning)] font-semibold">*เวลาใช้งานจริง AI ไม่รู้ <code>distance_m</code> ล่วงหน้า แต่คำนวณระยะเองได้แม่นยำจากค่าเฉลี่ย <code>range_m</code> ของกลุ่มจุดที่คลีนแล้ว!</li>
+          </ul>
+        </div>
+
+        <div class="p-3.5 rounded-xl border-2 border-[var(--error)] bg-[var(--background)] space-y-2">
+          <div class="font-bold text-[var(--error)]">3. เฉลยระดับจุดจาก Simulator (3 ตัว · ห้ามโกงใช้ตอนทายผล!)</div>
+          <p class="text-[var(--muted-foreground)]">LiDAR ของจริงไม่บอกนะว่าจุดไหนคือเม็ดฝนหรือปีกโดรน!</p>
+          <ul class="space-y-1">
+            <li>• <code>label</code>: เฉลยว่าจุดนี้คือโดรน (<code>target</code>) หรือเม็ดฝน/หมอก (<code>clutter</code>) → <strong>ใช้ตรวจความแม่นของตัวตัด Noise ของเรา!</strong></li>
+            <li>• <code>strict_roi</code>: จุดที่อยู่ในกรอบแคบสุดของพี่นาย (0/1)</li>
+            <li>• <code>part</code>: เฉลยชิ้นส่วน 34 ชนิด (เช่น <code>arm, body, wing, fuselage, motor, rotor, tail, gear</code>) → <strong>ใช้วิเคราะห์ความเข้าใจโมเดลหรือทำ Multi-task Part Segmentation ตอนเทรนได้!</strong></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Critical Preprocessing Rules for Good Point Cloud -->
+      <div class="p-4 rounded-xl border border-[var(--primary)] bg-[var(--secondary)]/50 text-xs space-y-2">
+        <div class="font-bold text-sm">สรุปกฎเหล็ก 4 ข้อ: "Point Cloud ที่ถูกต้องก่อนส่งเข้าโมเดล AI" ต้องมีหน้าตายังไง?</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="p-2.5 rounded bg-[var(--card)] border border-[var(--card-border)]">
+            <strong>กฎข้อ 1 · ต้องตัดจุด Clutter ออกก่อนเสมอ:</strong> ใช้ Adaptive DBSCAN แยกก้อนโดรนออกจากจุดเม็ดฝน/หมอกที่ลอยกระจัดกระจาย ไม่งั้นขนาดโดรนเพี้ยนเป็นสิบเมตร
+          </div>
+          <div class="p-2.5 rounded bg-[var(--card)] border border-[var(--card-border)]">
+            <strong>กฎข้อ 2 · ต้องย้ายจุดศูนย์กลางมาที่ (0,0,0) (Centering):</strong> แปลงพิกัดเป็น <code>Δx = x - x̄, Δy = y - ȳ, Δz = z - z̄</code> เพื่อให้ AI เรียนรู้ "รูปร่างโดรน" ไม่ใช่จำว่าโดรนยืนอยู่พิกัด X=10m หรือ X=50m
+          </div>
+          <div class="p-2.5 rounded bg-[var(--card)] border border-[var(--card-border)]">
+            <strong class="text-[var(--error)]">กฎข้อ 3 (สำคัญสุด ห้ามพลาด!) · ห้ามหารย่อขนาดให้เป็นลูกบอล 1 หน่วย (No Blind Unit-Sphere Scaling!):</strong> โค้ด PointNet ตามเว็บชอบย่อวัตถุทุกชิ้นให้กว้าง=1 แต่ถ้าทำแบบนั้น <strong>โดรนจิ๋ว 30 ซม. จะขยายร่างเท่าเครื่องบินรบ 24 เมตรทันที!</strong> ต้องคงหน่วยเมตรจริงไว้ หรือส่งเวกเตอร์ขนาดจริง <code>(L, W, H, range_m)</code> คู่เข้าไปด้วยเสมอ!
+          </div>
+          <div class="p-2.5 rounded bg-[var(--card)] border border-[var(--card-border)]">
+            <strong>กฎข้อ 4 · ข้อตกลงไฟล์กลางกับเพื่อนโมดูล 3 (App UI):</strong> ให้เพื่อนบันทึกไฟล์เป็น <code>.csv</code> หน่วยเมตร แกน <code>+X</code> พุ่งหน้า <code>+Z</code> ชี้ฟ้า มีคอลัมน์ <code>frame_id, timestamp_s, x_m, y_m, z_m, intensity</code> จะเสียบเข้า AI ของเราได้ทันที 100%
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 6 (3D INTERACTIVE VIEWER) ==================== -->
+    <section class="slide-panel bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-6 space-y-4 hidden" data-title="6. หมุนดู 3D Point Cloud จริง">
+      <div class="border-b border-[var(--card-border)] pb-3">
+        <span class="text-xs font-mono font-semibold text-[var(--primary)]">SLIDE 06 / 10 · Interactive 3D LiDAR Point Cloud Explorer (ข้อมูลจริงจากซิป!)</span>
+        <h2 class="text-lg sm:text-2xl font-bold mt-1">ลองหมุนดู Point Cloud ของจริง — เทียบก่อน vs หลังตัด Noise ฝน/หมอก!</h2>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">ใช้นิ้วลากหรือคลิกเมาส์ลากบนภาพเพื่อหมุนดู 360° ลองเลือกสถานการณ์ <strong>"10m ฝนตกหนัก"</strong> แล้วกดสลับปุ่ม <strong>ตัดจุดขยะ (Clutter Filter)</strong> ดูตัวเลขขนาดกล่องด้านขวา!</p>
+      </div>
+
+      <!-- Controls -->
+      <div class="flex flex-wrap items-center gap-2.5 text-xs">
+        <label class="flex items-center gap-1.5">
+          <span class="font-semibold">เลือกรุ่นโดรน:</span>
+          <select id="cloudDroneSel" onchange="update3DData()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-semibold"></select>
+        </label>
+        <label class="flex items-center gap-1.5">
+          <span class="font-semibold">ระยะ & อากาศ:</span>
+          <select id="cloudCondSel" onchange="update3DData()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-semibold">
+            <option value="10m_rain">ระยะ 10m · ฝนตกหนัก (เห็นปัญหา Clutter ชัดสุด!)</option>
+            <option value="10m_clear">ระยะ 10m · วันฟ้าใส (เห็นทรงชิ้นส่วนชัด)</option>
+            <option value="30m_clear">ระยะ 30m · วันฟ้าใส (จุดเริ่มบางลงตามระยะ)</option>
+          </select>
+        </label>
+        <button id="clutterToggleBtn" onclick="toggleClutter()" class="px-3 py-1.5 rounded-lg font-bold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] transition">
+          โหมด: แสดงจุดขยะฝน/Noise (Raw)
+        </button>
+        <label class="flex items-center gap-1.5 ml-auto">
+          <span class="text-[var(--muted-foreground)]">ซูม:</span>
+          <input id="zoomSlider" type="range" min="50" max="260" value="115" oninput="draw3D()" class="accent-[var(--primary)] w-24" />
+        </label>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+        <div class="lg:col-span-2 relative rounded-xl border border-[var(--border)] bg-[var(--background)] overflow-hidden">
+          <canvas id="pcCanvas" class="w-full h-[340px] sm:h-[400px] cursor-grab active:cursor-grabbing touch-none block"></canvas>
+          <div class="absolute bottom-2 left-3 right-3 flex flex-wrap justify-between gap-2 text-xs text-[var(--muted-foreground)] pointer-events-none">
+            <span>ลากเมาส์ / ลากนิ้ว = หมุนดูรอบทิศ 360°</span>
+            <span id="canvasScaleNote" class="font-mono"></span>
+          </div>
+        </div>
+
+        <!-- Live Stats & Part Legend -->
+        <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-3 text-xs flex flex-col justify-between">
+          <div class="space-y-2.5">
+            <div class="font-bold text-sm border-b border-[var(--card-border)] pb-1.5">ค่าที่วัดได้จากกลุ่มจุดในหน้าจอนี้</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="p-2 rounded bg-[var(--secondary)]">
+                <div class="text-[var(--muted-foreground)]">จุดบนตัวโดรน (Target)</div>
+                <div id="statTgt" class="text-base font-bold font-mono">-</div>
+              </div>
+              <div class="p-2 rounded bg-[var(--secondary)]">
+                <div class="text-[var(--muted-foreground)]">จุดขยะฝน/Noise</div>
+                <div id="statClut" class="text-base font-bold font-mono text-[var(--error)]">-</div>
+              </div>
+            </div>
+
+            <div class="p-2.5 rounded-lg border border-[var(--card-border)] space-y-1">
+              <div class="text-[var(--muted-foreground)]">ขนาดกล่อง Bounding Box ที่ AI มองเห็น <code>(ΔX × ΔY × ΔZ)</code>:</div>
+              <div id="statBbox" class="font-mono font-bold text-sm">-</div>
+              <div id="statBboxWarn" class="text-xs"></div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="font-semibold">สีของจุดแยกตามชิ้นส่วนโดรน (<code>part</code>):</div>
+              <div id="partLegend" class="flex flex-wrap gap-1.5 pt-1"></div>
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded bg-[var(--secondary)] text-[var(--muted-foreground)]">
+            <strong>สังเกต:</strong> พอเปลี่ยนจาก 10m เป็น 30m จำนวนจุดของโดรนเล็ก (เช่น ANAFI USA หรือ WF20) จะลดฮวบตามกฎ <code>1/R²</code> นี่คือเหตุผลที่ต้องมีทั้งการคลีนจุดขยะและการรวมหลายเฟรม!
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 7 ==================== -->
+    <section class="slide-panel bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-6 space-y-5 hidden" data-title="7. สถิติระยะทาง & อากาศ">
+      <div class="border-b border-[var(--card-border)] pb-3">
+        <span class="text-xs font-mono font-semibold text-[var(--primary)]">SLIDE 07 / 10 · สถิติจริงจากทั้ง 99,400 เฟรม (20 ระยะ × 7 สภาพอากาศ)</span>
+        <h2 class="text-lg sm:text-2xl font-bold mt-1">ทำไมระยะทางและสภาพอากาศถึงเป็นตัวชี้เป็นชี้ตายของ AI โมดูล 1?</h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+        <!-- Distance Decay Chart -->
+        <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-2.5">
+          <div class="font-bold text-sm">1. อัตราการอยู่รอดของจุดโดรนตามระยะทาง (10m – 200m)</div>
+          <p class="text-[var(--muted-foreground)]">เปอร์เซ็นต์ของเฟรมทั้งหมด (จาก 71 รุ่น) ที่ยังมีจุดบนตัวโดรน <code>≥ 8 จุด</code> (พอเห็นทรง) และ <code>≥ 32 จุด</code> (ชัดมาก):</p>
+          <div id="distBars" class="space-y-1.5 pt-1"></div>
+        </div>
+
+        <!-- Weather & Clutter Table + Baseline Proof -->
+        <div class="space-y-3">
+          <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-2">
+            <div class="font-bold text-sm">2. ผลกระทบของสภาพอากาศทั้ง 7 แบบ (ค่าเฉลี่ยต่อ 1 เฟรม)</div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead>
+                  <tr class="border-b border-[var(--border)] text-left text-[var(--muted-foreground)]">
+                    <th class="py-1.5">ชื่อสภาพอากาศ (<code>environment</code>)</th>
+                    <th class="py-1.5 text-right">จุดโดรนเฉลี่ย</th>
+                    <th class="py-1.5 text-right">จุดขยะ Clutter</th>
+                    <th class="py-1.5 pl-3">ระดับสิ่งรบกวน</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--card-border)] font-mono">
+                  <tr><td class="py-1">clear_night (กลางคืนฟ้าใส)</td><td class="text-right">392.7</td><td class="text-right">0.05</td><td class="pl-3 font-sans text-[var(--success)]">สะอาดที่สุด (ไม่มีแสงอาทิตย์กวน)</td></tr>
+                  <tr><td class="py-1">overcast (เมฆครึ้ม)</td><td class="text-right">389.6</td><td class="text-right">0.15</td><td class="pl-3 font-sans text-[var(--success)]">สะอาดมาก</td></tr>
+                  <tr><td class="py-1">clear_day (กลางวันฟ้าใส)</td><td class="text-right">382.7</td><td class="text-right">0.40</td><td class="pl-3 font-sans text-[var(--success)]">มี Solar false-alarm เล็กน้อย</td></tr>
+                  <tr><td class="py-1">light_rain (ฝนปรอย)</td><td class="text-right">360.9</td><td class="text-right text-[var(--warning)]">15.07</td><td class="pl-3 font-sans text-[var(--warning)]">เริ่มมีหยดน้ำกวนกล่องขนาด</td></tr>
+                  <tr><td class="py-1">fog (หมอกลงจัด)</td><td class="text-right">256.1</td><td class="text-right text-[var(--error)]">37.30</td><td class="pl-3 font-sans text-[var(--error)]">ลำแสงถูกลดทอน + หมอกสะท้อนกวน</td></tr>
+                  <tr><td class="py-1">heavy_rain (ฝนตกหนัก)</td><td class="text-right">309.3</td><td class="text-right text-[var(--error)]">52.32</td><td class="pl-3 font-sans text-[var(--error)]">เม็ดฝนกว่า 50 จุดกระจายเต็มจอ</td></tr>
+                  <tr><td class="py-1">snow (หิมะตก)</td><td class="text-right">312.9</td><td class="text-right text-[var(--error)]">59.53</td><td class="pl-3 font-sans text-[var(--error)]">เกล็ดหิมะกวนหนักที่สุด!</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl border-2 border-[var(--error)] bg-[var(--background)] space-y-1.5">
+            <div class="font-bold text-sm text-[var(--error)]">หลักฐานเด็ด: ผลเทสต์ตารางฟีเจอร์ดิบเดิมของรุ่นพี่ (<code>frame_index_features.csv</code>)</div>
+            <p class="text-[var(--muted-foreground)]">เราลองเอาฟีเจอร์สำเร็จรูปของรุ่นพี่ไปเทรน Random Forest ในสภาพอากาศฟ้าใส แล้วนำไปทดสอบตอนฝนตกหนัก/หมอก/หิมะ:</p>
+            <ul class="font-mono space-y-0.5 pt-1">
+              <li>• ทาย 18 ตระกูล (<code>airframe_category</code>): ตกจาก <strong>75.1%</strong> → เหลือ <strong>33.2%</strong></li>
+              <li>• ทาย 71 รุ่นย่อย (<code>drone_id</code>): ตกจาก <strong>57.9%</strong> → เหลือแค่ <strong>10.9%</strong>!</li>
+            </ul>
+            <p class="text-[var(--foreground)] font-semibold pt-1">→ เพราะฉะนั้น ห้ามใช้ <code>frame_index_features.csv</code> ของรุ่นพี่มาเทรนตรงๆ เด็ดขาด เราต้องเขียนสคริปต์สกัดฟีเจอร์ใหม่หลังผ่านตัวกรอง Clutter ของเราเอง!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 8 (ALL 71 DRONES TABLE) ==================== -->
+    <section class="slide-panel bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-6 space-y-4 hidden" data-title="8. ทะเบียนครบ 71 โดรน">
+      <div class="border-b border-[var(--card-border)] pb-3">
+        <span class="text-xs font-mono font-semibold text-[var(--primary)]">SLIDE 08 / 10 · สารานุกรมข้อมูลโดรนครบทั้ง 71 ตัว (ไม่มีตัดทอน)</span>
+        <h2 class="text-lg sm:text-2xl font-bold mt-1">ตารางสเปกและจำนวนจุด LiDAR ของโดรนครบทั้ง 71 รุ่น</h2>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">พิมพ์ค้นหาหรือกดตัวกรองเพื่อดูรหัสชื่อคลาส <code>drone_id</code>, ตระกูล, ขนาดจริง (ยาว×กางปีก×สูง), เกรดหุ่น Tier 1–3 และจุดเฉลี่ยในแต่ละระยะได้เลย:</p>
+      </div>
+
+      <!-- Filters -->
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <input id="droneSearch" type="text" oninput="renderDroneTable()" placeholder="ค้นหาชื่อรุ่น หรือรหัส drone_id..." class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] min-w-[200px]" />
+        <select id="groupFilter" onchange="renderDroneTable()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+          <option value="ALL">ทุกกลุ่มหลัก (71)</option>
+          <option value="0">ROTORCRAFT · โดรนใบพัด (20)</option>
+          <option value="1">FIXED_WING · โดรนปีกตรึง (51)</option>
+        </select>
+        <select id="tierFilter" onchange="renderDroneTable()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+          <option value="ALL">ทุกเกรดความน่าเชื่อถือ (71)</option>
+          <option value="1">Tier 1: Anchor Gazebo/Unity (10 ตัวหลัก)</option>
+          <option value="2">Tier 2: Public Spec ขนาดจริง (19 ตัว)</option>
+          <option value="3">Tier 3: Estimated / Placeholder (42 ตัว)</option>
+        </select>
+        <select id="catFilter" onchange="renderDroneTable()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+          <option value="ALL">ทุกตระกูล Airframe (18 ตระกูล)</option>
+        </select>
+        <span id="tableCountBadge" class="ml-auto font-mono font-bold text-[var(--primary)]">แสดง 71 / 71 รุ่น</span>
+      </div>
+
+      <div class="overflow-x-auto border border-[var(--border)] rounded-xl max-h-[460px] overflow-y-auto">
+        <table class="w-full text-xs border-collapse">
+          <thead class="sticky top-0 bg-[var(--secondary)] border-b border-[var(--border)] text-left">
+            <tr>
+              <th class="p-2 font-bold">#</th>
+              <th class="p-2 font-bold">รหัสคลาส (<code>drone_id</code>) & ชื่อรุ่น</th>
+              <th class="p-2 font-bold">กลุ่ม & ตระกูล (18 แบบ)</th>
+              <th class="p-2 font-bold">เกรดหุ่น</th>
+              <th class="p-2 font-bold text-right">ขนาด L×W×H (m)</th>
+              <th class="p-2 font-bold text-right">จุด @10m</th>
+              <th class="p-2 font-bold text-right">จุด @30m</th>
+              <th class="p-2 font-bold text-right">จุด @50m</th>
+              <th class="p-2 font-bold text-right">จุด @100m</th>
+              <th class="p-2 font-bold text-right">จุด @200m</th>
+              <th class="p-2 font-bold text-right">ระยะตรวจพบ</th>
+            </tr>
+          </thead>
+          <tbody id="droneTableBody" class="divide-y divide-[var(--card-border)]"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 9 ==================== -->
+    <section class="slide-panel bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-6 space-y-5 hidden" data-title="9. สถาปัตยกรรม AI ที่เราจะสร้าง">
+      <div class="border-b border-[var(--card-border)] pb-3">
+        <span class="text-xs font-mono font-semibold text-[var(--primary)]">SLIDE 09 / 10 · พิมพ์เขียวโมดูล 1 ที่ทำได้จริงและเก่งกว่าเดิมชัดเจน</span>
+        <h2 class="text-lg sm:text-2xl font-bold mt-1">4 ขั้นตอนการทำงานของ AI โมดูล 1 (และรูปแบบ Output ที่ส่งให้เพื่อนโมดูล 3)</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1.5">
+          <div class="font-mono font-bold text-[var(--primary)]">STAGE 1 · Distance-Adaptive Clutter Denoising</div>
+          <div class="font-bold text-sm">คัดแยกก้อนจุดตัวโดรนออกจากเม็ดฝน/หมอกอัตโนมัติ</div>
+          <p class="text-[var(--muted-foreground)]">แทนที่จะใช้ค่าคงที่ <code>DBSCAN eps=1.2m</code> เหมือนรุ่นพี่ เราปรับรัศมี <code>eps(R)</code> ตามระยะลำแสงบานของ Livox Avia ควบคู่กับการคัดความหนาแน่นกลุ่มจุด ทำให้ตัดเม็ดฝน/หิมะที่ลอยกระจัดกระจายออกได้โดยไม่ต้องพึ่งคอลัมน์เฉลย <code>label</code></p>
+        </div>
+
+        <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1.5">
+          <div class="font-mono font-bold text-[var(--primary)]">STAGE 2 · Physics-Normalized Feature & 3D Centering</div>
+          <div class="font-bold text-sm">จัดจุดศูนย์กลาง (คงสเกลเมตรจริง) + คำนวณฟีเจอร์ฟิสิกส์</div>
+          <p class="text-[var(--muted-foreground)]">ย้ายก้อนโดรนมาที่ <code>(0,0,0)</code> โดยไม่บีบขนาดทิ้ง และคำนวณค่าชดเชยระยะทางตามสูตรฟิสิกส์ เช่น <strong>Range-Normalized Return (<code>N × R²</code>)</strong> เพื่อบอกขนาดพื้นที่หน้าตัดจริงของโดรนไม่ว่าจะยืนใกล้หรือไกล ร่วมกับสัดส่วน PCA (ความเรียวยาว/ความแบนปีก) และโปรไฟล์ค่า <code>intensity</code></p>
+        </div>
+
+        <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1.5">
+          <div class="font-mono font-bold text-[var(--primary)]">STAGE 3 · Dual AI Engine (Tabular ML vs Size-Aware PointNet)</div>
+          <div class="font-bold text-sm">เปรียบเทียบ 2 โมเดล AI + โหมดรวมหลายเฟรมชดเชยความเร็ว</div>
+          <p class="text-[var(--muted-foreground)]">สร้างทั้ง <strong>1) LightGBM / CatBoost</strong> บนฟีเจอร์ฟิสิกส์ที่คลีนแล้ว (รันเร็วระดับเสี้ยววินาที) เทียบกับ <strong>2) Size-Aware PointNet</strong> ที่อ่านพิกัดจุด 3 มิติ <code>(Δx, Δy, Δz, intensity)</code> คู่กับเวกเตอร์ขนาดและระยะทาง พร้อมโหมด <strong>Multi-Frame Deskewing</strong> ดึงจุดจาก 3–10 เฟรมต่อเนื่องมาซ้อนทับที่จุดศูนย์กลางเดียวกันเพื่อยืดระยะจำแนกโดรนเล็กจาก 10m ไปสู่ 30–60m!</p>
+        </div>
+
+        <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1.5">
+          <div class="font-mono font-bold text-[var(--primary)]">STAGE 4 · Hierarchical 3-Level Prediction & Abstention</div>
+          <div class="font-bold text-sm">ทายผล 3 ระดับชั้น พร้อม Top-3 ความมั่นใจ ไม่เดามั่ว</div>
+          <p class="text-[var(--muted-foreground)]">ส่งคำตอบออกครบทั้ง <code>class_group (2)</code> → <code>airframe_category (18)</code> → <code>drone_id (71)</code> ถ้าระยะไกลจนเหลือแค่ 4–5 จุดและความมั่นใจรุ่นย่อยต่ำกว่าเกณฑ์ ระบบจะล็อกคำตอบที่ระดับตระกูลโครงสร้างแล้วแสดง Top-3 รุ่นที่เป็นไปได้แทน</p>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-[var(--secondary)] text-xs space-y-1.5 overflow-x-auto">
+        <div class="font-bold">ตัวอย่าง JSON Output มาตรฐานของโมดูล 1 (เอาไปตกลงส่งต่อให้หน้าจอ App UI ของเพื่อนโมดูล 3 ได้เลย):</div>
+        <pre class="font-mono text-xs leading-relaxed text-[var(--code-foreground)]">{
+  "status": "CLASSIFICATION_READY",
+  "raw_points": 117, "clean_target_points": 101, "removed_clutter_points": 16,
+  "estimated_range_m": 9.95, "estimated_bbox_m": [0.44, 0.41, 0.18],
+  "level1_group":    { "label": "ROTORCRAFT",      "confidence": 0.994 },
+  "level2_category": { "label": "MULTIROTOR_QUAD", "confidence": 0.962 },
+  "level3_model":    { "drone_id": "wf20", "model_name": "WF20", "confidence": 0.885 },
+  "top3_candidates": [ {"drone_id": "wf20", "prob": 0.885}, {"drone_id": "wf31", "prob": 0.071}, {"drone_id": "anafi_usa", "prob": 0.024} ]
+}</pre>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 10 ==================== -->
+    <section class="slide-panel bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-6 space-y-5 hidden" data-title="10. แผนวัดผล & คุยอาจารย์วันที่ 2">
+      <div class="border-b border-[var(--card-border)] pb-3">
+        <span class="text-xs font-mono font-semibold text-[var(--primary)]">SLIDE 10 / 10 · การแบ่งข้อมูลเทสต์ไม่ให้รั่ว (No Leakage) & โพยเข้าพบอาจารย์โจ๊ก</span>
+        <h2 class="text-lg sm:text-2xl font-bold mt-1">เราจะพิสูจน์ยังไงว่า AI เก่งจริง? + สรุป 5 ข้อพูดกับอาจารย์วันที่ 2 ม.ค.</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div class="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1">
+          <div class="font-bold text-[var(--primary)]">การทดสอบที่ 1: Standard Repeat Split</div>
+          <p class="text-[var(--muted-foreground)]">เทรนด้วย <code>repeat = 1</code> (49,700 เฟรม) และวัดผลด้วย <code>repeat = 2</code> (49,700 เฟรมที่มีการสุ่ม Noise และขยับตำแหน่งใหม่) แยกกราฟความแม่นยำตามระยะทาง 10–200m และแยกตาม Tier 1 (10 ตัว) / Tier 1+2 (29 ตัว) / Full 71 ตัว</p>
+        </div>
+        <div class="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1">
+          <div class="font-bold text-[var(--primary)]">การทดสอบที่ 2: Unseen Weather Stress Test</div>
+          <p class="text-[var(--muted-foreground)]">เทรนเฉพาะสภาพอากาศแห้ง (<code>clear_day, clear_night, overcast</code>) แล้วโยนไปทดสอบในพายุฝน/หมอก/หิมะ (<code>heavy_rain, fog, snow</code>) เพื่อพิสูจน์ว่าตัวตัด Noise ของเราทำให้ความแม่นไม่ร่วงเหลือ 10.9% เหมือนฟีเจอร์เดิมของรุ่นพี่!</p>
+        </div>
+        <div class="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1">
+          <div class="font-bold text-[var(--primary)]">การทดสอบที่ 3: Boxy vs Realistic Mesh & Multi-Frame</div>
+          <p class="text-[var(--muted-foreground)]">1) เทียบ Single-Frame (1 เฟรม) กับ Multi-Frame (รวม 3, 5, 10 เฟรม) ว่ายืดระยะจำแนกโดรนเล็กออกไปได้กี่เมตร และ 2) ทดสอบกับข้อมูลโดรน 3D Mesh สมจริงที่เพื่อนโมดูล 2+3 เจนใหม่จาก Gazebo!</p>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-xl border-2 border-[var(--primary)] bg-[var(--background)] space-y-2.5 text-xs">
+        <div class="font-bold text-sm">สรุป 5 ประโยคทอง เอาไปพูดเสนอขอบเขตโมดูล 1 กับอาจารย์โจ๊กในวันที่ 2 ม.ค. ได้เลย:</div>
+        <ol class="list-decimal pl-5 space-y-1.5 leading-relaxed">
+          <li><strong>เข้าใจข้อมูลเดิมทะลุแล้ว:</strong> <em>"ผมแกะชุดข้อมูล <code>Drone_Dataset_71</code> ทั้ง 71 รุ่น (99,400 เฟรม) และชุดเก่าของพี่นายครบแล้วครับ พบว่าในตารางฟีเจอร์เดิมมีจุด Clutter จากฝน/หมอกปนอยู่ ทำให้ความแม่นตกลงมากในสภาพอากาศแย่"</em></li>
+          <li><strong>วางโครงสร้างการจำแนก 3 ระดับชัดเจน:</strong> <em>"โมดูล 1 ของผมจะจำแนกแบบ Hierarchical 3 ระดับตามโครงสร้างข้อมูล คือ <code>class_group</code> (2 กลุ่ม), <code>airframe_category</code> (18 ตระกูล) และ <code>drone_id</code> (แยกรายงานทั้ง 10 รุ่น Anchor หลัก, 29 รุ่นสเปกจริง และครบ 71 รุ่น) พร้อมระบบแจ้งระดับความมั่นใจเมื่อระยะไกลจุดน้อย"</em></li>
+          <li><strong>เปรียบเทียบโมเดล AI หลายแนวทาง:</strong> <em>"จะพัฒนาตั้งแต่ตัวกรอง Adaptive DBSCAN + Physics-Informed ML (LightGBM/XGBoost) เปรียบเทียบกับ 3D Deep Learning (Size-Aware PointNet) และระบบรวมหลายเฟรมเพื่อเพิ่มระยะจำแนกโดรนขนาดเล็กครับ"</em></li>
+          <li><strong>เชื่อมกับเพื่อนโมดูล 2 และ 3 ได้ไร้รอยต่อ:</strong> <em>"ผมล็อกสเปกไฟล์กลางเป็น CSV พิกัดเมตร <code>(x_m, y_m, z_m, intensity)</code> เหมือนชุด 71 รุ่นของพี่นาย เพื่อให้ App UI ของโมดูล 3 เรียกโมเดลผมไปแสดงผลจำแนกได้ทันที และใช้ทดสอบเทียบหุ่น Boxy เดิมกับหุ่น 3D Mesh ใหม่ของโมดูล 2 ครับ"</em></li>
+          <li><strong>สิ่งที่อยากขอจากอาจารย์วันที่ 2:</strong> <em>"ขอสิทธิ์เข้า GitHub Repo <code>ChayaNine/Anonymous</code> เพื่อดึงไฟล์ <code>.stl/.pcd</code> ที่ติด Git LFS และขอตกลงรายชื่อโดรนตัวแทน 10–15 รุ่นที่จะให้เพื่อนโมดูล 2 อัปเกรดหุ่น 3D ใน Gazebo ครับ"</em></li>
+        </ol>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const DATA = {"parts":["arm","body","boom","canard","canopy_intake","center_body","duct","engine","engine_nacelle","fin","front_wing","fuselage","gear","intake","mast","motor","payload","propeller","radome","rear_wing","rotor","sensor_hump","tail","tailboom","tailfin","tailrotor","ventral_fin","vtol_boom","weather_or_noise","wing","wing_front","wing_rear","x_tail","x_wing"],"drones":[[1,"anafi_usa","ANAFI USA",0,"MULTIROTOR_QUAD",0.33,0.34,0.19,0.15,"ANCHOR_GAZEBO_MESH","ANCHOR_FIT",1,1,32.0,5.3,2.6,1.4,0.0,20,0],[2,"coyote_block_3nk","Coyote Block 3NK",1,"TUBE_LAUNCHED_FIXED_WING",1.43,0.72,0.32,0.35,"ANCHOR_GAZEBO_MESH","ANCHOR_FIT",1,1,142.2,23.6,6.6,4.6,0.6,30,10],[3,"dronehunter","DroneHunter",0,"MULTIROTOR_HEXA",1.37,1.25,0.27,0.4,"ANCHOR_GAZEBO_MESH","ANCHOR_FIT",1,1,767.6,126.4,58.1,23.6,7.6,80,10],[4,"indago_3","Indago 3",0,"MULTIROTOR_QUAD",0.93,0.83,0.27,0.2,"ANCHOR_GAZEBO_MESH","ANCHOR_FIT",1,1,123.0,26.2,5.8,2.5,0.0,50,10],[5,"kargu","KARGU",0,"MULTIROTOR_QUAD",0.9,0.9,0.16,0.3,"ANCHOR_GAZEBO_MESH","ANCHOR_FIT",1,1,119.9,23.9,9.4,3.3,0.4,20,0],[6,"mq9b","MQ-9B SkyGuardian",1,"MALE_FIXED_WING",11.36,21.4,2.02,0.45,"ANCHOR_GAZEBO_MESH","ANCHOR_FIT",1,1,3095.5,2107.2,1141.9,252.8,53.8,200,90],[7,"pegasus_mini","Pegasus Mini",0,"MULTIROTOR_QUAD",0.78,0.66,0.25,0.3,"ANCHOR_GAZEBO_MESH","ANCHOR_FIT",1,1,56.4,16.9,3.4,1.4,0.2,30,0],[8,"wf20","WF20",0,"MULTIROTOR_QUAD",0.45,0.4,0.16,0.3,"ANCHOR_UNITY_SURROGATE","WEFONE_STRICT_ANCHOR",1,0,128.6,34.2,10.9,7.0,1.1,50,10],[9,"wf31","WF31",0,"MULTIROTOR_QUAD",0.52,0.46,0.18,0.3,"ANCHOR_UNITY_SURROGATE","WEFONE_STRICT_ANCHOR",1,0,151.6,32.7,13.1,8.5,1.1,60,10],[10,"wf40","WF40",0,"MULTIROTOR_QUAD",0.58,0.52,0.2,0.3,"ANCHOR_UNITY_SURROGATE","WEFONE_STRICT_ANCHOR",1,0,170.5,41.6,13.4,8.4,1.4,60,10],[11,"eaglet","Eaglet",1,"SMALL_FIXED_WING",2.0,3.0,0.5,0.35,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,370.5,100.5,38.0,9.7,1.4,100,10],[12,"rq21_blackjack","RQ-21A Blackjack / Integrator airframe",1,"TWIN_BOOM_FIXED_WING",2.5,4.8,0.9,0.4,"PUBLIC_SPEC_APPROX","PREDICTED_FROM_ANCHORS",2,1,1686.1,869.9,325.8,66.8,13.1,170,50],[13,"puma_3ae","Puma 3 AE",1,"SMALL_FIXED_WING",1.4,2.8,0.35,0.3,"PUBLIC_SPEC_APPROX","PREDICTED_FROM_ANCHORS",2,1,240.0,68.0,14.7,5.5,1.0,50,10],[14,"scaneagle_2","ScanEagle 2",1,"TAILLESS_FIXED_WING",1.71,3.11,0.45,0.5,"PUBLIC_SPEC_APPROX","PREDICTED_FROM_ANCHORS",2,1,389.0,129.2,59.3,17.5,5.4,100,20],[15,"switchblade_600","Switchblade 600",1,"TUBE_LAUNCHED_FIXED_WING",1.3,1.5,0.25,0.3,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,169.6,39.6,9.1,3.6,0.2,40,0],[16,"anka_3","ANKA III",1,"FLYING_WING_UCAV",8.0,12.5,1.6,0.3,"PUBLIC_SPEC_APPROX","PREDICTED_FROM_ANCHORS",2,1,5834.9,2922.0,1146.0,222.2,39.7,200,160],[17,"simsek","ŞİMŞEK",1,"JET_TARGET_DRONE",3.6,2.2,0.7,0.45,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,699.7,233.9,104.7,20.1,4.0,180,30],[18,"asn_301","ASN-301",1,"DELTA_LOITERING_MUNITION",2.5,2.2,0.4,0.3,"PUBLIC_SPEC_APPROX","PREDICTED_FROM_ANCHORS",2,1,264.9,59.1,17.1,6.0,0.3,90,10],[19,"ch_7","CH-7",1,"FLYING_WING_UCAV",10.0,22.0,2.2,0.3,"PUBLIC_SPEC_APPROX","PREDICTED_FROM_ANCHORS",2,1,8055.8,4208.7,1808.1,379.0,83.8,200,200],[20,"gj_11_sharp_sword","GJ-11 Sharp Sword",1,"FLYING_WING_UCAV",10.0,14.0,2.0,0.3,"PUBLIC_SPEC_APPROX","PREDICTED_FROM_ANCHORS",2,1,7112.9,3687.9,1585.5,289.2,62.1,200,170],[21,"hero_30","HERO-30",1,"X_WING_LOITERING_MUNITION",0.78,0.55,0.55,0.3,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,195.7,37.5,17.6,12.4,0.8,80,10],[22,"mini_harpy","Mini HARPY",1,"DELTA_LOITERING_MUNITION",2.0,1.8,0.4,0.3,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,238.6,52.6,17.7,4.7,0.8,50,10],[23,"ninox_40","Ninox 40",0,"MULTIROTOR_QUAD",0.3,0.3,0.12,0.25,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,46.2,13.0,5.4,4.4,0.0,10,0],[24,"viper","Viper",1,"SMALL_FIXED_WING",1.0,1.4,0.3,0.3,"PLACEHOLDER_ASSUMED","PREDICTED_FROM_ANCHORS",3,0,124.6,31.8,8.3,3.8,0.3,30,0],[25,"grom_thunder","GROM / Thunder",0,"MULTIROTOR_QUAD",0.7,0.7,0.25,0.3,"PLACEHOLDER_ASSUMED","PREDICTED_FROM_ANCHORS",3,1,115.8,22.7,7.4,4.6,0.3,30,0],[26,"shark","SHARK-D UAV",1,"TWIN_BOOM_FIXED_WING",2.1,3.4,0.6,0.35,"PUBLIC_SPEC_APPROX","PREDICTED_FROM_ANCHORS",2,1,682.7,221.5,74.0,21.0,3.1,150,20],[27,"skystriker","SkyStriker",1,"SMALL_FIXED_WING",2.4,3.0,0.5,0.35,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,371.1,105.4,40.8,9.5,1.9,80,20],[28,"skylark_iii","Skylark III",1,"SMALL_FIXED_WING",2.6,4.8,0.7,0.4,"PUBLIC_SPEC_APPROX","PREDICTED_FROM_ANCHORS",2,1,1222.6,654.5,250.5,32.7,8.4,200,40],[29,"fgat_5gat","5GAT — Fifth Generation Aerial Target",1,"JET_TARGET_DRONE",6.4,4.0,1.5,0.4,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,2880.2,1534.6,641.6,108.5,16.7,200,90],[30,"mq25a_stingray","MQ-25A Stingray",1,"JET_FIXED_WING",15.5,22.9,3.0,0.35,"PUBLIC_SPEC_APPROX","PREDICTED_FROM_ANCHORS",2,1,5516.0,3494.5,1653.5,397.1,72.9,200,190],[31,"rogue_1","Rogue 1",0,"MULTIROTOR_QUAD",0.6,0.6,0.25,0.25,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,103.0,23.1,5.8,4.4,0.5,30,0],[32,"rq4_global_hawk","RQ-4 Global Hawk",1,"HALE_FIXED_WING",14.5,39.9,4.7,0.55,"PUBLIC_SPEC_APPROX","PREDICTED_FROM_ANCHORS",2,1,5523.4,3802.8,2066.2,590.0,173.8,200,200],[33,"sparrowhawk","Sparrowhawk",1,"SMALL_FIXED_WING",3.0,4.3,0.6,0.35,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,950.1,456.1,142.3,26.9,5.2,180,40],[34,"bayraktar_tb2","Bayraktar TB2",1,"MALE_FIXED_WING",6.5,12.0,2.2,0.4,"PUBLIC_SPEC_APPROX","PREDICTED_FROM_ANCHORS",2,1,2948.1,2171.7,970.7,255.6,41.3,200,100],[35,"kizilelma","Bayraktar KIZILELMA",1,"JET_UCAV",14.7,10.0,3.0,0.3,"PUBLIC_SPEC_APPROX","PREDICTED_FROM_ANCHORS",2,1,5617.7,3386.8,1503.4,291.6,32.0,200,160],[36,"cloud_shadow","Cloud Shadow Stealth UAV",1,"JET_FIXED_WING",9.0,17.0,2.5,0.3,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,4155.9,2748.3,1135.1,265.6,35.9,200,140],[37,"fh_97","FH-97",1,"JET_UCAV",10.0,8.0,2.6,0.3,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,4594.6,2690.4,1120.2,240.7,26.8,200,150],[38,"tb001_scorpion","TB001 Scorpion",1,"TWIN_BOOM_FIXED_WING",10.5,20.0,3.0,0.4,"PUBLIC_SPEC_APPROX","PREDICTED_FROM_ANCHORS",2,1,5895.7,3829.1,1756.1,407.7,102.3,200,180],[39,"wing_loong_1e","Wing Loong 1E",1,"MALE_FIXED_WING",9.0,17.0,2.8,0.4,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,4620.3,2637.2,1263.6,344.5,66.4,200,130],[40,"wj_700","WJ-700",1,"JET_FIXED_WING",11.0,17.0,3.0,0.35,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,4704.7,3131.6,1429.6,335.9,52.8,200,150],[41,"ds30","DS30 / DS30W",0,"MULTIROTOR_HEXA",1.6,1.6,0.6,0.3,"PLACEHOLDER_ASSUMED","PREDICTED_FROM_ANCHORS",3,1,342.8,58.4,20.6,6.2,0.7,70,10],[42,"kus_fs","KUS-FS",1,"MALE_FIXED_WING",13.0,25.0,3.4,0.4,"PUBLIC_SPEC_APPROX","PREDICTED_FROM_ANCHORS",2,1,5974.3,3585.5,1671.1,346.0,75.7,200,180],[43,"ca_1_europa","CA-1 Europa",1,"JET_UCAV",11.0,9.0,2.8,0.3,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,0,4864.6,2886.7,1240.5,254.8,31.1,200,150],[44,"maus","MAUS",1,"SMALL_FIXED_WING",1.2,1.8,0.3,0.3,"PLACEHOLDER_ASSUMED","PREDICTED_FROM_ANCHORS",3,0,149.7,40.5,11.5,2.4,0.3,40,0],[45,"heron_mk_ii","Heron MK II",1,"TWIN_BOOM_FIXED_WING",8.5,16.6,2.3,0.45,"PUBLIC_SPEC_APPROX","PREDICTED_FROM_ANCHORS",2,1,5565.0,3090.6,1497.0,323.5,77.9,200,140],[46,"n_raven","N-Raven",1,"SMALL_FIXED_WING",0.9,1.4,0.25,0.3,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,0,107.4,31.4,7.6,3.2,0.4,40,0],[47,"ch_6","CH-6",1,"JET_FIXED_WING",15.0,20.5,4.0,0.35,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,5953.1,4036.9,1885.0,514.7,81.4,200,200],[48,"cr500_golden_eagle","CR500 Golden Eagle",0,"UNMANNED_HELICOPTER",2.5,2.5,1.0,0.35,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,457.7,89.3,33.4,11.9,2.3,170,20],[49,"nomad_vtol","Nomad VTOL",1,"VTOL_QUADPLANE",2.5,4.5,0.6,0.35,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,1070.2,529.3,177.4,26.0,5.2,200,40],[50,"quantix_recon","Quantix Recon",1,"VTOL_TAILSITTER",0.76,1.1,0.25,0.35,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,124.3,30.2,9.3,3.1,0.6,40,0],[51,"rhaegal_rg1","Rhaegal RG-1",1,"VTOL_QUADPLANE",3.5,5.0,1.0,0.35,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,1790.9,939.7,314.1,58.6,10.5,200,60],[52,"roadrunner_m","Roadrunner-M",1,"JET_UCAV",2.0,1.4,0.6,0.35,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,256.8,53.6,20.6,4.2,0.6,60,10],[53,"vbat_128","V-BAT 128",1,"VTOL_TAILSITTER",2.74,2.97,0.6,0.35,"PUBLIC_SPEC_APPROX","PREDICTED_FROM_ANCHORS",2,1,516.9,121.8,53.3,13.8,1.7,140,20],[54,"voly_m20","VOLY M20",1,"VTOL_QUADPLANE",2.0,3.4,0.5,0.35,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,479.6,174.4,63.8,14.0,2.2,110,20],[55,"tai_cargo_uav","Cargo UAV",0,"MULTIROTOR_OCTO",3.0,3.0,1.2,0.35,"PLACEHOLDER_ASSUMED","PREDICTED_FROM_ANCHORS",3,0,1080.2,260.6,94.8,25.3,2.4,190,30],[56,"ch_817","CH-817",0,"MULTIROTOR_QUAD",0.5,0.5,0.2,0.3,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,77.7,19.5,6.8,4.1,0.5,20,0],[57,"wz_7_guizhou","WZ-7 / Soar Dragon",1,"HALE_FIXED_WING",14.3,24.9,5.4,0.35,"PUBLIC_SPEC_APPROX","PREDICTED_FROM_ANCHORS",2,1,5243.7,5128.1,2640.4,754.5,143.8,200,200],[58,"hx_2","HX-2",1,"X_WING_LOITERING_MUNITION",1.0,0.8,0.8,0.3,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,0,297.4,57.3,27.1,14.7,0.8,100,10],[59,"skylord","SKYLORD",1,"SMALL_FIXED_WING",1.5,2.5,0.4,0.3,"PLACEHOLDER_ASSUMED","PREDICTED_FROM_ANCHORS",3,0,192.0,49.9,13.0,3.8,0.7,90,10],[60,"anshar","Anshar",1,"VTOL_QUADPLANE",1.8,3.0,0.5,0.3,"PLACEHOLDER_ASSUMED","PREDICTED_FROM_ANCHORS",3,0,331.9,106.9,33.0,8.0,1.5,150,10],[61,"black_eagle_50e","Black Eagle 50E",0,"UNMANNED_HELICOPTER",3.5,3.3,1.2,0.35,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,1150.9,328.7,123.1,37.2,5.5,170,40],[62,"black_eagle_25e","Black Eagle 25E",0,"UNMANNED_HELICOPTER",2.6,2.6,0.9,0.35,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,1,470.4,85.9,38.1,14.1,3.2,200,20],[63,"mq9b_seaguardian","MQ-9B SeaGuardian",1,"MALE_FIXED_WING",11.36,21.4,2.02,0.45,"ALIAS_GEOMETRY","ALIAS_OF_MQ9B",3,0,3039.2,2208.3,1114.4,259.3,59.6,200,90],[64,"l_pgw_100","L-PGW100",1,"TUBE_LAUNCHED_FIXED_WING",1.0,1.0,0.2,0.3,"PLACEHOLDER_ASSUMED","PREDICTED_FROM_ANCHORS",3,0,123.6,30.7,9.0,3.8,0.2,70,0],[65,"l_pgw_300","L-PGW300",1,"TUBE_LAUNCHED_FIXED_WING",1.8,1.8,0.35,0.3,"PLACEHOLDER_ASSUMED","PREDICTED_FROM_ANCHORS",3,0,233.4,50.2,13.6,3.3,0.5,50,10],[66,"yfq_42a","YFQ-42A",1,"JET_UCAV",9.4,10.0,2.4,0.3,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,0,4586.9,2639.5,1036.5,197.9,22.0,200,130],[67,"yfq_44a","YFQ-44A",1,"JET_UCAV",6.1,5.2,1.8,0.3,"ESTIMATED_LOW_CONFIDENCE","PREDICTED_FROM_ANCHORS",3,0,2987.7,1672.2,638.1,123.7,10.4,200,90],[68,"ravn_x","Ravn X",1,"JET_FIXED_WING",24.4,18.3,5.5,0.35,"PUBLIC_SPEC_APPROX","PREDICTED_FROM_ANCHORS",2,1,6404.1,5334.6,2695.5,753.5,149.8,200,200],[69,"micro_uas_unidentified","Micro UAS — unidentified model",0,"MULTIROTOR_QUAD",0.2,0.2,0.08,0.25,"PLACEHOLDER_ASSUMED","PREDICTED_FROM_ANCHORS",3,0,27.0,10.9,4.3,2.6,0.0,0,0],[70,"kal_hybrid_uav","Hybrid Powered UAV",0,"MULTIROTOR_HEXA",2.0,2.0,0.7,0.35,"PLACEHOLDER_ASSUMED","PREDICTED_FROM_ANCHORS",3,0,436.7,75.7,26.3,7.2,1.8,80,10],[71,"w12","W12",0,"MULTIROTOR_QUAD",0.35,0.32,0.13,0.3,"PLACEHOLDER_ASSUMED","PREDICTED_FROM_ANCHORS",3,0,49.1,15.0,3.8,3.3,0.4,10,0]],"clouds":{"anafi_usa":{"t":"#1 ANAFI USA (Quad 34cm)","f":{"10m_clear":{"tot":33,"tgt":33,"clut":0,"p":[[978,-8,4,16,12,1],[968,-2,5,8,12,1],[974,-1,6,9,12,1],[981,-16,17,10,0,1],[988,-18,9,3,12,1],[991,6,23,7,15,1],[985,14,6,8,12,1],[983,9,-1,9,12,1],[988,-19,6,3,12,1],[971,-5,19,4,20,1],[972,-1,-3,9,12,1],[989,-18,18,12,0,1],[984,-13,7,10,12,1],[975,-7,2,10,12,1],[973,-6,7,7,12,1],[987,-13,0,9,12,1],[980,13,12,12,0,1],[984,17,-1,10,12,1],[970,-3,7,9,12,1],[983,-12,9,10,12,1],[975,-2,17,22,15,1],[978,6,-2,9,12,1],[986,12,4,9,12,1],[994,-21,4,9,12,1],[982,12,2,10,12,1],[971,-1,0,9,12,1],[987,16,4,10,12,1],[966,3,17,7,20,1],[976,-6,7,7,12,1],[972,1,2,9,12,1],[980,2,-1,9,12,1],[986,14,6,9,12,1],[969,-2,3,19,12,1]]},"10m_rain":{"tot":46,"tgt":39,"clut":7,"p":[[1005,-13,14,7,15,1],[1002,10,-14,7,12,1],[1012,-7,14,7,15,1],[1006,16,-9,6,12,1],[1013,-21,-8,7,12,1],[1014,-9,-7,7,12,1],[1000,11,-4,7,12,1],[992,-4,-13,3,12,1],[1012,-17,5,4,15,1],[1003,16,3,8,0,1],[987,2,8,6,20,1],[998,-21,14,2,20,1],[1010,9,4,9,0,1],[999,4,-12,7,12,1],[1001,-10,10,5,20,1],[995,17,10,3,20,1],[998,4,2,6,0,1],[999,-10,-6,17,12,1],[1005,16,3,10,0,1],[995,15,10,3,20,1],[1002,-14,-11,8,12,1],[1000,-11,-6,15,12,1],[1009,9,-1,7,12,1],[996,8,-2,7,12,1],[992,5,6,16,15,1],[1009,-10,-5,7,1,1],[982,-6,11,3,20,1],[986,-4,13,2,20,1],[1008,-7,11,7,1,1],[1000,13,-12,7,12,1],[1005,-15,-7,7,12,1],[1016,-21,-10,7,12,1],[1002,-5,4,7,15,1],[1010,-16,-2,3,12,1],[989,1,13,8,15,1],[993,5,-10,7,12,1],[993,-2,-6,7,12,1],[999,17,14,3,20,1],[999,9,1,9,12,1],[1039,11,-25,11,28,0],[1106,-8,20,9,28,0],[942,15,-8,9,28,0],[954,-28,-12,10,28,0],[956,-13,-10,7,28,0],[974,-21,1,6,28,0],[1010,-20,-10,6,28,0]]},"30m_clear":{"tot":7,"tgt":6,"clut":1,"p":[[2979,-15,3,5,20,1],[2972,4,-25,8,12,1],[2982,-25,3,4,20,1],[2979,-6,-24,4,12,1],[2969,8,-20,9,12,1],[2980,-11,-22,9,12,1],[2950,26,7,1,28,0]]}}},"wf20":{"t":"#8 WeFone WF20 (Quad 40cm · ในแชทอาจารย์)","f":{"10m_clear":{"tot":155,"tgt":155,"clut":0,"p":[[984,10,-14,18,12,1],[975,6,-8,38,12,1],[990,-23,1,16,15,1],[996,19,-12,17,12,1],[988,11,1,31,12,1],[995,-25,-5,20,12,1],[970,-2,-9,32,12,1],[988,-12,-2,23,0,1],[990,-20,-4,7,0,1],[993,14,6,7,0,1],[972,1,8,7,20,1],[983,4,0,33,12,1],[976,-2,5,45,15,1],[983,-15,1,46,0,1],[995,20,-5,18,12,1],[988,12,-9,37,12,1],[969,2,-5,8,0,1],[991,-16,-2,25,0,1],[973,-5,2,43,15,1],[978,-10,6,7,0,1],[988,14,-14,16,12,1],[991,23,9,6,20,1],[983,3,-2,15,0,1],[990,11,0,37,12,1],[975,-4,-2,43,15,1],[988,11,-4,17,12,1],[976,-9,-2,14,0,1],[982,5,-4,33,12,1],[999,4,9,7,20,1],[991,-23,-9,16,12,1],[972,3,3,16,0,1],[989,14,-6,17,12,1],[988,14,0,22,15,1],[984,14,7,6,20,1],[972,-2,4,40,15,1],[988,16,4,7,20,1],[993,17,6,6,0,1],[993,-19,-6,15,12,1],[996,5,10,7,20,1],[993,-15,11,13,15,1],[978,-2,-10,17,12,1],[990,-19,-13,17,12,1],[982,10,7,7,20,1],[989,16,5,7,0,1],[984,9,-4,20,12,1],[983,-18,3,40,15,1],[988,-14,11,7,20,1],[973,4,9,9,20,1],[987,-17,-10,19,12,1],[982,7,-15,15,12,1],[983,-14,7,7,20,1],[982,2,7,9,15,1],[990,-13,-11,19,12,1],[993,-23,-6,18,12,1],[981,0,-4,7,0,1],[974,0,0,32,15,1],[975,-8,0,15,0,1],[972,-4,-14,8,12,1],[989,-19,11,11,15,1],[987,-13,5,7,0,1],[972,-5,11,8,20,1],[995,17,-10,18,12,1],[982,-21,-2,24,0,1],[998,16,3,44,15,1],[987,-20,7,7,0,1],[985,11,-12,17,12,1],[989,-15,-9,17,12,1],[992,15,-2,22,0,1],[995,14,-14,16,12,1],[988,-16,12,6,20,1],[976,-5,6,45,15,1],[982,-8,4,20,15,1],[991,12,-6,16,12,1],[980,5,-11,19,12,1],[977,-1,4,41,15,1],[984,5,-4,33,12,1],[976,-3,-12,19,12,1],[974,-1,2,44,15,1],[982,-20,4,7,20,1],[990,10,-6,16,12,1],[988,-11,5,18,1,1],[988,4,3,20,1,1]]},"10m_rain":{"tot":117,"tgt":101,"clut":16,"p":[[1000,-19,-15,7,12,1],[1000,-8,-15,19,0,1],[1004,-20,-27,6,12,1],[1000,19,-6,33,15,1],[1021,1,-1,14,15,1],[999,-7,-21,14,1,1],[984,9,-17,29,12,1],[987,11,-24,13,12,1],[1000,22,-8,20,0,1],[999,20,-10,21,15,1],[980,4,-5,37,15,1],[1007,5,-1,5,20,1],[987,5,-21,31,12,1],[1004,30,-4,7,20,1],[991,-3,-19,12,12,1],[1002,-18,-20,6,12,1],[983,12,-5,6,20,1],[979,-1,-7,15,15,1],[980,6,-11,11,20,1],[997,-11,-21,16,12,1],[1000,15,-10,32,12,1],[1008,21,1,6,20,1],[998,-14,-9,34,15,1],[999,-17,-17,6,0,1],[993,-13,-3,14,15,1],[994,-2,-25,6,12,1],[985,-4,-10,12,0,1],[997,-17,-24,6,12,1],[986,7,-8,12,0,1],[1000,-14,-18,5,0,1],[997,14,-14,15,12,1],[974,-4,-5,5,20,1],[1003,20,-21,15,12,1],[997,20,-22,13,12,1],[982,-4,-21,15,12,1],[983,14,-4,12,20,1],[996,-16,-15,18,0,1],[986,18,-4,13,20,1],[978,-4,-14,13,0,1],[998,-18,-13,10,15,1],[995,-7,-6,6,1,1],[998,-6,-4,7,1,1],[994,-13,-3,0,28,0],[1090,23,21,8,28,0],[907,-24,1,8,28,0],[872,-31,-6,7,28,0],[991,2,-49,1,28,0],[938,31,-21,0,28,0],[981,4,-20,8,28,0],[919,7,-47,9,28,0],[1048,-25,-20,10,28,0],[1117,-21,-1,4,28,0],[957,-19,-32,6,28,0],[1071,-11,8,11,28,0],[1068,-26,-4,2,28,0],[950,17,19,7,28,0],[937,3,-23,9,28,0],[1038,2,-37,7,28,0]]},"30m_clear":{"tot":36,"tgt":35,"clut":1,"p":[[2974,14,-19,19,12,1],[2970,16,-13,8,0,1],[2992,-19,-22,7,12,1],[2974,17,6,15,0,1],[2962,2,-18,19,12,1],[2990,41,10,8,20,1],[2982,-16,19,7,20,1],[2978,-1,22,17,15,1],[2995,-17,21,15,15,1],[2965,-13,14,7,20,1],[2970,4,-2,18,12,1],[3002,-35,2,19,12,1],[2977,2,12,23,15,1],[2973,9,-1,43,12,1],[2971,4,4,37,12,1],[2972,3,13,7,0,1],[2984,-19,-10,7,0,1],[2984,-18,-18,6,12,1],[2992,-29,-15,16,12,1],[2966,-4,12,7,20,1],[2988,-19,-20,7,12,1],[2981,-24,6,8,20,1],[2964,2,0,31,12,1],[2966,14,11,8,20,1],[2991,10,22,7,20,1],[2989,30,19,7,0,1],[2985,-19,-8,24,0,1],[2980,22,9,25,20,1],[2994,38,-18,17,12,1],[2986,-4,22,11,15,1],[2986,22,16,17,12,1],[2991,-19,-2,24,0,1],[2982,-12,-23,14,12,1],[3002,42,-19,19,12,1],[2960,2,-19,16,12,1],[2962,-17,110,7,28,0]]}}},"dronehunter":{"t":"#3 DroneHunter (Hexa 6 แขน 1.37m)","f":{"10m_clear":{"tot":811,"tgt":811,"clut":0,"p":[[985,7,-15,26,1,1],[954,-23,-3,46,15,1],[986,-40,-8,33,0,1],[981,-65,3,11,20,1],[956,-13,-7,34,0,1],[986,7,-5,48,1,1],[984,1,-3,44,1,1],[954,-20,3,61,15,1],[985,-37,-9,9,0,1],[984,14,-13,39,12,1],[990,26,-13,23,12,1],[972,24,-11,9,0,1],[1003,-40,-21,50,12,1],[991,9,-13,45,12,1],[989,-28,-7,59,0,1],[963,20,8,10,20,1],[953,-15,-7,17,0,1],[996,43,2,24,20,1],[970,-13,-26,9,12,1],[953,-12,4,23,15,1],[962,-7,-6,32,0,1],[1005,44,-19,9,12,1],[997,-25,-16,9,1,1],[992,34,-23,48,12,1],[1005,48,-25,23,12,1],[989,-31,-6,49,0,1],[1016,-23,-24,23,12,1],[983,27,-13,9,0,1],[966,7,-18,24,12,1],[1004,-31,-21,58,12,1],[976,19,-6,51,0,1],[955,-20,-2,56,15,1],[966,35,-4,29,15,1],[944,-10,2,18,20,1],[989,29,-19,10,12,1],[986,5,-7,48,1,1],[980,16,-28,8,12,1],[961,-5,-24,8,12,1],[1007,-28,-24,23,12,1],[999,-40,-25,9,12,1],[983,16,-8,47,0,1],[1002,39,-22,27,12,1],[988,26,-16,23,12,1],[960,8,2,9,20,1],[953,-3,-18,22,12,1],[975,37,-7,38,15,1],[966,26,4,23,15,1],[985,-52,4,22,15,1],[977,36,5,11,15,1],[1021,54,2,21,15,1],[981,-54,1,20,15,1],[996,-1,5,11,1,1],[978,-9,-14,43,1,1],[951,-12,1,54,15,1],[941,-29,2,9,20,1],[1018,47,-4,60,15,1],[1024,57,0,16,15,1],[973,33,0,58,15,1],[1002,-47,-24,9,12,1],[946,-40,8,9,20,1],[984,-38,-1,23,15,1],[984,-42,-5,48,15,1],[1013,42,-4,20,0,1],[1015,42,-10,28,0,1],[981,0,-4,48,1,1],[982,20,-21,52,12,1],[940,-10,5,19,20,1],[943,-32,2,11,20,1],[941,-23,2,19,20,1],[1004,-50,-18,9,12,1],[996,47,3,8,20,1],[1018,48,-7,61,0,1],[984,39,-6,50,0,1],[957,13,4,27,20,1],[977,-55,0,9,20,1],[983,-70,4,10,20,1],[992,-17,-14,45,1,1],[980,-52,-4,24,15,1],[971,29,-3,62,15,1],[1011,-14,-23,46,12,1]]},"10m_rain":{"tot":903,"tgt":751,"clut":152,"p":[[976,4,3,35,1,1],[946,-24,18,9,15,1],[994,-55,-15,8,12,1],[956,33,1,8,0,1],[950,0,-14,20,12,1],[928,2,13,8,20,1],[977,-36,5,46,0,1],[944,-14,15,16,15,1],[972,-17,-3,38,1,1],[948,-8,-14,8,12,1],[963,0,-3,15,1,1],[972,11,-2,46,12,1],[1023,-29,19,13,15,1],[955,48,12,8,20,1],[932,-22,10,18,20,1],[965,-8,12,16,1,1],[1010,43,1,6,0,1],[987,34,-11,35,12,1],[977,-19,-3,32,1,1],[933,-20,10,47,15,1],[996,43,-10,17,12,1],[969,13,2,41,0,1],[939,-40,11,8,20,1],[1006,-29,20,8,20,1],[1019,22,19,7,20,1],[970,20,-11,36,12,1],[982,30,-11,39,12,1],[989,-28,-4,7,1,1],[974,-56,17,9,15,1],[946,25,3,39,15,1],[967,17,4,38,0,1],[924,-23,18,8,20,1],[960,-38,11,7,20,1],[946,1,-12,36,12,1],[956,14,-11,37,12,1],[962,24,9,50,15,1],[959,32,6,44,15,1],[973,8,-5,34,12,1],[956,-71,14,7,20,1],[1005,40,6,51,0,1],[971,-33,10,16,0,1],[937,19,14,19,20,1],[997,47,-17,9,12,1],[972,0,2,40,1,1],[992,-44,-13,20,12,1],[983,42,13,17,20,1],[971,-59,13,10,15,1],[1009,52,9,18,15,1],[972,-49,9,45,15,1],[1033,9,19,12,15,1],[1181,-83,45,4,28,0],[1135,43,53,3,28,0],[904,-64,38,3,28,0],[962,-91,-43,7,28,0],[1097,-73,49,1,28,0],[1101,-28,31,10,28,0],[929,45,-80,10,28,0],[861,73,26,7,28,0],[873,-41,40,7,28,0],[1005,-14,94,5,28,0],[1171,-90,-70,9,28,0],[1164,79,-52,4,28,0],[871,-42,-80,1,28,0],[830,-59,-32,4,28,0],[1186,50,54,9,28,0],[1137,36,-73,0,28,0],[1148,-93,-67,4,28,0],[1132,-53,63,8,28,0],[1128,-72,-14,0,28,0],[1187,-14,-32,5,28,0],[995,-82,-17,9,28,0],[1014,38,-94,2,28,0],[827,49,-62,9,28,0],[1168,75,-59,8,28,0],[963,-76,64,2,28,0],[1147,23,57,5,28,0],[1082,-71,88,1,28,0],[812,-47,-16,9,28,0]]},"30m_clear":{"tot":156,"tgt":155,"clut":1,"p":[[2952,12,-15,24,12,1],[2950,10,0,19,12,1],[2976,-72,11,9,20,1],[2933,-25,12,9,20,1],[2966,-42,-6,31,0,1],[2973,-52,7,24,15,1],[3003,7,20,10,1,1],[2983,57,-8,9,0,1],[2970,25,-13,47,12,1],[2955,-29,-5,15,0,1],[2983,39,-24,24,12,1],[2960,64,6,18,20,1],[3003,-48,-23,9,12,1],[2991,-53,16,14,15,1],[2965,26,8,28,15,1],[2966,47,11,25,15,1],[2972,41,-32,9,12,1],[2942,-38,7,19,20,1],[2937,-24,18,10,20,1],[3009,68,-17,19,12,1],[2982,-59,-2,10,20,1],[2944,-10,-1,52,15,1],[2980,60,11,10,0,1],[3006,63,-4,9,12,1],[2970,47,-3,42,15,1],[2987,-55,4,21,15,1],[2961,41,1,51,15,1],[3012,73,-19,22,12,1],[2984,74,14,9,20,1],[2952,46,19,11,20,1],[2979,-38,21,18,15,1],[2975,-39,1,68,15,1],[3006,-57,-24,25,12,1],[2970,-44,22,10,20,1],[3005,13,20,11,1,1],[3013,67,12,10,0,1],[2991,-40,26,10,20,1],[3104,18,-125,0,28,0]]}}},"coyote_block_3nk":{"t":"#2 Coyote Block 3NK (ยิงจากท่อ 1.43m)","f":{"10m_clear":{"tot":172,"tgt":171,"clut":1,"p":[[1012,21,22,9,30,1],[958,-30,-9,21,9,1],[952,-44,10,46,11,1],[1002,21,17,44,11,1],[1006,25,8,40,11,1],[964,-50,-11,23,9,1],[954,-20,6,19,31,1],[950,-1,2,44,31,1],[991,47,19,9,30,1],[957,-29,9,48,11,1],[1040,-11,24,8,30,1],[1009,31,8,35,11,1],[969,-28,-3,20,9,1],[941,-7,6,16,31,1],[991,52,9,8,30,1],[996,17,14,39,11,1],[970,-9,12,41,11,1],[952,-41,20,40,9,1],[957,-47,-3,18,9,1],[987,-2,21,16,11,1],[1026,38,6,37,11,1],[992,53,9,9,30,1],[949,-49,5,38,17,1],[993,39,21,9,30,1],[980,45,10,17,30,1],[960,-36,-4,42,9,1],[959,-34,20,41,9,1],[991,12,12,36,11,1],[1001,21,4,41,11,1],[996,34,15,43,30,1],[987,4,14,42,11,1],[1011,29,8,42,11,1],[961,-32,27,22,9,1],[950,-44,19,43,17,1],[997,56,10,9,30,1],[1031,46,9,39,11,1],[941,-36,17,44,17,1],[986,44,16,43,30,1],[958,-30,28,21,9,1],[959,-37,29,18,9,1],[1032,45,8,36,11,1],[991,54,20,8,30,1],[1038,46,4,17,11,1],[1020,30,23,8,30,1],[938,-36,1,45,17,1],[1043,54,8,16,11,1],[1048,55,7,13,11,1],[899,38,90,5,28,0]]},"10m_rain":{"tot":170,"tgt":141,"clut":29,"p":[[1039,55,8,14,11,1],[954,-40,14,19,9,1],[943,-46,8,35,17,1],[981,2,12,16,11,1],[981,42,12,34,30,1],[949,-37,-14,15,9,1],[994,16,12,13,11,1],[944,-38,1,32,11,1],[947,-48,-20,17,9,1],[1035,54,6,13,11,1],[941,-48,0,40,9,1],[944,-60,-6,13,17,1],[980,4,6,38,11,1],[985,-62,-15,7,31,1],[927,-11,-5,12,31,1],[954,-45,20,16,9,1],[951,-42,-15,31,9,1],[978,39,18,6,30,1],[954,-59,-14,18,17,1],[985,50,16,7,30,1],[999,24,2,36,11,1],[1006,26,-1,30,11,1],[935,-50,2,33,17,1],[952,-55,9,20,9,1],[944,-52,-22,18,9,1],[991,28,18,8,30,1],[980,38,12,38,30,1],[980,49,13,18,30,1],[990,-60,-5,7,31,1],[1017,40,2,33,11,1],[1026,47,4,31,11,1],[988,55,8,6,30,1],[1034,51,7,34,11,1],[947,-37,-14,3,28,0],[909,60,18,5,28,0],[1051,-50,29,6,28,0],[1123,9,-38,4,28,0],[961,-10,-34,0,28,0],[897,33,20,8,28,0],[930,72,14,0,28,0],[844,9,23,5,28,0],[1078,17,-82,10,28,0],[1076,-27,88,4,28,0],[1064,47,-29,0,28,0],[1139,-26,63,6,28,0],[1037,-79,-40,0,28,0],[1156,14,68,10,28,0],[1087,55,-28,2,28,0],[896,44,-46,6,28,0],[1094,-35,-78,10,28,0],[1055,-42,-83,8,28,0],[1154,-25,-66,6,28,0],[1088,34,59,9,28,0]]},"30m_clear":{"tot":28,"tgt":27,"clut":1,"p":[[2978,-61,22,20,9,1],[2974,23,14,9,30,1],[2930,-25,-32,10,31,1],[2989,42,-14,9,30,1],[2978,18,4,10,30,1],[2937,-11,-2,21,31,1],[3005,10,-23,16,11,1],[3050,-5,20,9,30,1],[2933,-15,-8,18,31,1],[2963,-36,-39,21,9,1],[2939,-41,-7,19,31,1],[2946,-54,-42,22,9,1],[2957,-33,20,20,9,1],[2941,-67,19,19,9,1],[2956,-80,-34,18,9,1],[2958,-37,9,21,9,1],[2934,-62,-16,23,9,1],[2973,26,12,8,30,1],[2957,-38,13,22,9,1],[2988,8,12,10,30,1],[2972,-20,4,22,11,1],[2937,-16,-27,8,31,1],[2955,-84,-20,21,17,1],[2941,-40,-4,20,31,1],[2971,-20,3,35,11,1],[2941,-39,-2,8,31,1],[2937,-29,-20,21,31,1],[2928,41,7,4,28,0]]}}},"shark":{"t":"#26 SHARK-D UAV (ปีกตรึงสองหาง 3.4m)","f":{"10m_clear":{"tot":739,"tgt":739,"clut":0,"p":[[973,34,-6,44,2,1],[900,-48,24,8,22,1],[975,-18,-20,8,11,1],[1003,48,-30,22,12,1],[925,12,6,43,2,1],[999,42,-18,43,12,1],[889,-43,32,41,22,1],[981,0,-15,43,11,1],[1046,70,-12,37,11,1],[995,-53,4,19,2,1],[955,44,4,20,29,1],[880,124,23,50,29,1],[892,126,13,9,29,1],[1011,53,-29,18,12,1],[946,48,10,45,29,1],[964,49,-3,39,2,1],[885,-23,13,45,2,1],[924,67,12,41,29,1],[956,-111,20,22,22,1],[919,-72,27,46,22,1],[976,-64,-10,44,2,1],[1032,64,-12,37,11,1],[1054,76,-10,16,11,1],[883,-34,41,19,9,1],[1034,65,-7,37,11,1],[948,56,11,49,29,1],[980,-70,-5,45,2,1],[954,-94,-10,43,2,1],[886,-30,34,37,9,1],[895,-49,40,9,22,1],[939,-88,18,19,22,1],[1041,8,-35,20,12,1],[899,147,28,9,29,1],[954,-9,-7,41,17,1],[902,-49,34,43,22,1],[1010,53,-15,43,12,1],[958,-109,-13,8,2,1],[1057,74,-18,14,11,1],[967,-18,-7,54,11,1],[880,-33,11,38,2,1],[911,-61,35,21,22,1],[958,-95,15,45,9,1],[955,-16,-17,42,17,1],[904,155,20,19,29,1],[1023,-30,-8,35,2,1],[961,-113,1,21,2,1],[916,130,11,10,29,1],[968,-30,-23,48,17,1]]},"10m_rain":{"tot":708,"tgt":588,"clut":120,"p":[[881,-44,24,31,22,1],[916,-10,-1,34,2,1],[942,-112,28,30,22,1],[908,-25,29,17,9,1],[919,-77,31,7,22,1],[1008,36,-11,34,12,1],[905,90,0,38,29,1],[954,32,2,36,29,1],[1012,43,-23,17,12,1],[928,64,4,33,29,1],[962,-119,-8,7,2,1],[931,78,10,7,29,1],[998,14,-16,33,11,1],[882,106,-5,7,29,1],[991,-67,11,33,2,1],[910,80,5,34,29,1],[907,138,1,7,29,1],[948,-110,28,31,22,1],[889,125,4,25,29,1],[908,144,-2,7,29,1],[956,-108,15,34,9,1],[1019,26,-13,31,11,1],[882,120,4,29,29,1],[969,83,13,7,29,1],[1045,58,-8,30,11,1],[949,-110,-2,37,2,1],[1054,59,-10,13,11,1],[896,131,0,7,29,1],[935,-94,30,18,22,1],[1051,-14,17,15,2,1],[1058,-61,15,7,29,1],[944,113,13,7,29,1],[992,66,13,7,29,1],[1058,63,-8,12,11,1],[1170,-64,49,10,28,0],[864,119,100,3,28,0],[1132,28,40,4,28,0],[828,-91,73,10,28,0],[1048,-110,115,7,28,0],[802,19,-101,4,28,0],[1255,-127,73,2,28,0],[886,-94,-90,11,28,0],[719,90,-45,6,28,0],[701,-31,5,9,28,0],[1174,53,-102,8,28,0],[778,6,88,10,28,0],[714,112,35,0,28,0],[1168,127,-43,0,28,0],[831,1,183,4,28,0],[1205,-153,-116,10,28,0],[1071,-186,-48,6,28,0],[1164,144,81,11,28,0],[720,-134,-3,6,28,0],[890,-193,-35,4,28,0],[1096,-129,-165,11,28,0],[1077,198,70,5,28,0],[730,63,-90,8,28,0]]},"30m_clear":{"tot":215,"tgt":215,"clut":0,"p":[[2930,59,6,46,29,1],[2963,-84,-1,24,2,1],[2884,140,8,21,29,1],[2902,-8,10,41,2,1],[2996,36,-20,19,12,1],[2899,152,-1,8,29,1],[2937,-92,45,22,22,1],[2988,7,-20,18,11,1],[2908,161,11,7,29,1],[2897,92,7,45,29,1],[2948,-106,10,41,2,1],[2904,156,6,20,29,1],[2897,-18,34,22,9,1],[2876,-30,52,19,9,1],[3003,45,-36,18,12,1],[2966,-125,-5,9,2,1],[2958,-118,29,8,22,1],[2950,-112,32,9,22,1],[2882,138,-11,6,29,1],[2936,-99,55,7,22,1],[2863,123,19,9,29,1],[2978,62,-13,19,2,1],[3039,-12,-31,20,12,1],[2955,-116,40,22,22,1],[2964,-40,-14,20,17,1],[3009,50,-36,20,12,1],[2910,166,0,9,29,1],[2969,-129,9,24,2,1],[3020,59,-22,21,12,1]]}}},"mq9b":{"t":"#6 MQ-9B SkyGuardian (โดรนยักษ์ปีก 21.4m)","f":{"10m_clear":{"tot":2546,"tgt":2546,"clut":0,"p":[[957,-8,-24,17,11,1],[797,-160,-57,16,11,1],[786,124,-46,66,29,1],[544,-158,74,26,22,1],[744,161,-41,68,29,1],[730,-213,-42,61,11,1],[662,243,-34,19,29,1],[602,-308,-48,46,22,1],[688,-251,-43,49,11,1],[1160,169,-25,12,21,1],[686,-436,10,54,22,1],[1153,194,-35,51,21,1],[748,-453,52,40,22,1],[474,-209,86,61,22,1],[518,-202,60,47,22,1],[1264,-314,-23,22,29,1],[819,147,-106,33,12,1],[507,-139,103,55,22,1],[665,248,-40,67,29,1],[640,-292,-61,46,22,1],[845,124,-82,23,12,1],[598,-381,-42,65,26,1],[767,271,-34,10,29,1],[708,-462,36,46,22,1],[1320,-208,-27,11,29,1],[564,349,-42,66,29,1],[810,-449,85,46,22,1],[1472,-365,-19,11,29,1],[1215,-317,-29,45,29,1],[476,-185,96,52,22,1],[1178,229,-41,50,21,1],[562,-316,-22,54,22,1],[814,-461,95,56,22,1],[720,392,-33,13,29,1],[1280,296,-109,22,12,1]]},"10m_rain":{"tot":2627,"tgt":2157,"clut":470,"p":[[937,2,-26,26,11,1],[461,-229,82,43,22,1],[1164,229,-23,34,21,1],[612,-323,-76,39,22,1],[1361,-240,-39,9,29,1],[507,-207,58,44,22,1],[535,-289,-7,38,22,1],[1019,89,-28,29,11,1],[714,-232,-42,42,11,1],[451,-224,109,24,22,1],[738,-491,38,34,22,1],[1170,211,-13,11,21,1],[827,169,-89,16,12,1],[1038,108,-34,33,11,1],[1186,229,-12,12,21,1],[470,-190,97,46,22,1],[729,154,-33,45,29,1],[1122,-142,-94,46,12,1],[590,296,-15,16,29,1],[1312,-249,-39,8,29,1],[522,364,-10,15,29,1],[1092,155,-26,25,11,1],[1432,324,170,6,28,0],[2139,782,-361,9,28,0],[940,-217,224,0,28,0],[48,-21,-18,2,28,0],[1132,100,370,8,28,0],[977,49,406,9,28,0],[1479,107,-112,5,28,0],[-74,-9,-35,11,28,0],[1304,280,-761,0,28,0],[1595,-647,935,5,28,0],[-248,-4,-50,7,28,0],[1245,338,-421,8,28,0],[1524,614,156,0,28,0],[1715,-824,-307,1,28,0],[1013,-35,478,4,28,0],[1834,143,13,4,28,0]]},"30m_clear":{"tot":2364,"tgt":2364,"clut":0,"p":[[2780,-182,-24,39,11,1],[2765,119,-51,55,29,1],[2498,-256,47,46,22,1],[2450,-228,110,27,22,1],[3131,-181,-102,27,12,1],[2413,456,-61,11,29,1],[2629,-262,-35,49,22,1],[2616,-421,-44,30,26,1],[2826,151,-90,46,12,1],[2348,517,-27,9,29,1],[2737,-474,50,43,22,1],[3631,-724,-2,44,29,1],[2507,371,-53,11,29,1],[3188,189,-9,13,21,1],[2558,315,-41,57,29,1],[3534,-632,-29,10,29,1],[2194,659,-60,12,29,1],[3198,224,-14,15,21,1],[2805,-569,125,25,22,1],[3196,253,-26,37,21,1],[2575,-390,-24,45,17,1],[2194,667,-35,56,29,1],[3683,-779,-11,9,29,1],[3252,282,-85,53,12,1],[3583,-680,-9,47,29,1]]}}}}};
+
+    const CAT_TH = {
+      "MULTIROTOR_QUAD": "โดรน 4 ใบพัด (Quadcopter)",
+      "SMALL_FIXED_WING": "เครื่องบินไร้คนขับขนาดเล็ก",
+      "JET_UCAV": "โดรนรบไอพ่น (Jet UCAV)",
+      "MALE_FIXED_WING": "โดรนเพดานบินกลางระยะไกล (MALE)",
+      "JET_FIXED_WING": "โดรนปีกตรึงเครื่องยนต์เจ็ท",
+      "TUBE_LAUNCHED_FIXED_WING": "โดรนพับปีกยิงจากท่อ",
+      "TWIN_BOOM_FIXED_WING": "โดรนปีกตรึงลำตัวคู่ (Twin-Boom)",
+      "VTOL_QUADPLANE": "โดรนปีกตรึงขึ้นลงแนวดิ่ง (QuadPlane)",
+      "MULTIROTOR_HEXA": "โดรน 6 ใบพัด (Hexacopter)",
+      "FLYING_WING_UCAV": "โดรนปีกสามเหลี่ยมไร้หาง (Stealth)",
+      "UNMANNED_HELICOPTER": "เฮลิคอปเตอร์ไร้คนขับ",
+      "JET_TARGET_DRONE": "โดรนเป้าซ้อมยิงความเร็วสูง",
+      "DELTA_LOITERING_MUNITION": "โดรนพลีชีพปีกสามเหลี่ยม (Delta)",
+      "X_WING_LOITERING_MUNITION": "โดรนพลีชีพปีกกากบาท (X-Wing)",
+      "HALE_FIXED_WING": "โดรนยักษ์เพดานบินสูงมาก (HALE)",
+      "VTOL_TAILSITTER": "โดรนตั้งหางขึ้นลงแนวดิ่ง (Tailsitter)",
+      "TAILLESS_FIXED_WING": "โดรนปีกตรึงไร้แพนหาง",
+      "MULTIROTOR_OCTO": "โดรน 8 ใบพัดขนาดใหญ่ (Octocopter)"
+    };
+
+    const DIST_STATS = [
+      [10, 100.0, 97.8, 440], [20, 99.6, 89.2, 188], [30, 95.6, 73.6, 107], [40, 88.4, 62.3, 65],
+      [50, 78.5, 53.1, 39],   [60, 72.6, 48.6, 29],  [80, 65.0, 41.9, 18],  [100, 57.6, 36.2, 12],
+      [120, 51.5, 33.1, 8],   [150, 42.8, 27.6, 4],  [180, 33.2, 20.4, 2],  [200, 28.0, 15.8, 1]
+    ];
+
+    // ---------- Slide Navigation ----------
+    let curSlide = 0;
+    let allView = false;
+    const panels = Array.from(document.querySelectorAll('.slide-panel'));
+
+    function initTabs() {
+      const strip = document.getElementById('slideTabs');
+      strip.innerHTML = panels.map((p, idx) =>
+        `<button onclick="goSlide(${idx})" id="tab_${idx}" class="px-2.5 py-1 rounded-md font-medium border transition">${p.dataset.title}</button>`
+      ).join('');
+      syncSlides();
+    }
+
+    function syncSlides() {
+      panels.forEach((p, idx) => {
+        if (allView) {
+          p.classList.remove('hidden');
+        } else {
+          p.classList.toggle('hidden', idx !== curSlide);
+        }
+        const tab = document.getElementById(`tab_${idx}`);
+        if (tab) {
+          const active = !allView && idx === curSlide;
+          tab.className = active
+            ? 'px-2.5 py-1 rounded-md font-bold bg-[var(--primary)] text-[var(--primary-foreground)] border border-[var(--primary)]'
+            : 'px-2.5 py-1 rounded-md font-medium bg-[var(--background)] text-[var(--muted-foreground)] border border-[var(--border)] hover:text-[var(--foreground)]';
+        }
+      });
+      document.getElementById('slideCounter').textContent = `${curSlide + 1} / ${panels.length}`;
+      document.getElementById('prevBtn').disabled = curSlide === 0;
+      document.getElementById('nextBtn').disabled = curSlide === panels.length - 1;
+      document.getElementById('navBtns').classList.toggle('hidden', allView);
+      document.getElementById('toggleViewBtn').textContent = allView ? 'กลับโหมดดูทีละสไลด์' : 'กางอ่านรวดเดียว 10 หน้า';
+      if (allView || curSlide === 5) setTimeout(resizeCanvas, 30);
+    }
+
+    function goSlide(idx) {
+      allView = false;
+      curSlide = Math.max(0, Math.min(panels.length - 1, idx));
+      syncSlides();
+    }
+    function nextSlide() { if (curSlide < panels.length - 1) goSlide(curSlide + 1); }
+    function prevSlide() { if (curSlide > 0) goSlide(curSlide - 1); }
+    function toggleAllView() { allView = !allView; syncSlides(); }
+    window.addEventListener('keydown', (e) => {
+      if (allView || ['INPUT','SELECT'].includes(document.activeElement?.tagName)) return;
+      if (e.key === 'ArrowRight') nextSlide();
+      if (e.key === 'ArrowLeft') prevSlide();
+    });
+
+    // ---------- Populate Slide 4 (18 Categories) ----------
+    function initCategories() {
+      const byCat = {};
+      DATA.drones.forEach(d => {
+        if (!byCat[d[4]]) byCat[d[4]] = [];
+        byCat[d[4]].push(d);
+      });
+      const sorted = Object.entries(byCat).sort((a, b) => b[1].length - a[1].length);
+      const grid = document.getElementById('cat18Grid');
+      const sel = document.getElementById('catFilter');
+      grid.innerHTML = sorted.map(([cat, list]) => {
+        const grp = list[0][3] === 0 ? 'ROTOR' : 'FIXED';
+        const names = list.map(x => `#${x[0]} ${x[2]}`).join(', ');
+        return `<div class="p-2.5 rounded-lg border border-[var(--card-border)] bg-[var(--background)] space-y-1">
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-mono font-bold text-[12px] truncate">${cat}</span>
+            <span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] font-mono font-bold">${list.length} รุ่น</span>
+          </div>
+          <div class="text-[var(--primary)] font-semibold">${CAT_TH[cat] || cat} (${grp})</div>
+          <div class="text-[var(--muted-foreground)] leading-snug">${names}</div>
+        </div>`;
+      }).join('');
+      sorted.forEach(([cat, list]) => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = `${cat} (${list.length})`;
+        sel.appendChild(opt);
+      });
+    }
+
+    // ---------- Populate Slide 7 (Distance Bars) ----------
+    function initDistBars() {
+      const el = document.getElementById('distBars');
+      el.innerHTML = DIST_STATS.map(([d, ge8, ge32, med]) => `
+        <div class="space-y-0.5">
+          <div class="flex justify-between font-mono text-xs">
+            <span><strong>${d}m</strong> (ค่ากลาง ${med} จุด)</span>
+            <span>≥8 จุด: <strong>${ge8.toFixed(1)}%</strong> · ≥32 จุด: <strong>${ge32.toFixed(1)}%</strong></span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-[var(--secondary)] overflow-hidden flex">
+            <div style="width:${ge32}%" class="bg-[var(--primary)] h-full"></div>
+            <div style="width:${Math.max(0, ge8 - ge32)}%" class="bg-[var(--primary)] opacity-40 h-full"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ---------- Populate Slide 8 (All 71 Drones Table) ----------
+    function renderDroneTable() {
+      const q = (document.getElementById('droneSearch').value || '').toLowerCase().trim();
+      const gf = document.getElementById('groupFilter').value;
+      const tf = document.getElementById('tierFilter').value;
+      const cf = document.getElementById('catFilter').value;
+
+      const filtered = DATA.drones.filter(d => {
+        if (gf !== 'ALL' && String(d[3]) !== gf) return false;
+        if (tf !== 'ALL' && String(d[11]) !== tf) return false;
+        if (cf !== 'ALL' && d[4] !== cf) return false;
+        if (q && !(d[1].toLowerCase().includes(q) || d[2].toLowerCase().includes(q) || String(d[0]) === q || d[4].toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      document.getElementById('tableCountBadge').textContent = `แสดง ${filtered.length} / 71 รุ่น`;
+      const tierBadge = (t, b) => {
+        if (t === 1) return `<span class="px-1.5 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">Tier 1 Anchor</span>`;
+        if (t === 2) return `<span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] font-semibold">Tier 2 Spec</span>`;
+        return `<span class="px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]">${b === 'ALIAS_GEOMETRY' ? 'Alias (#6)' : 'Tier 3 Est'}</span>`;
+      };
+
+      document.getElementById('droneTableBody').innerHTML = filtered.map(d => `
+        <tr class="hover:bg-[var(--secondary)]/40">
+          <td class="p-2 font-mono font-bold">${d[0]}</td>
+          <td class="p-2">
+            <div class="font-mono font-bold text-[var(--primary)]">${d[1]}</div>
+            <div class="font-medium">${d[2]} ${d[12] ? '' : '<span class="text-[var(--warning)] font-mono">(+ใหม่ในชุด71)</span>'}</div>
+          </td>
+          <td class="p-2">
+            <div class="font-mono font-semibold">${d[3] === 0 ? 'ROTORCRAFT' : 'FIXED_WING'}</div>
+            <div class="text-[var(--muted-foreground)]">${d[4]}</div>
+          </td>
+          <td class="p-2 whitespace-nowrap">${tierBadge(d[11], d[9])}</td>
+          <td class="p-2 text-right font-mono whitespace-nowrap">${d[5]}×${d[6]}×${d[7]}</td>
+          <td class="p-2 text-right font-mono font-semibold">${d[13]}</td>
+          <td class="p-2 text-right font-mono">${d[14]}</td>
+          <td class="p-2 text-right font-mono">${d[15]}</td>
+          <td class="p-2 text-right font-mono">${d[16]}</td>
+          <td class="p-2 text-right font-mono">${d[17]}</td>
+          <td class="p-2 text-right font-mono whitespace-nowrap">${d[18]}m <span class="text-[var(--muted-foreground)]">(cls ${d[19]}m)</span></td>
+        </tr>
+      `).join('');
+    }
+
+    // ---------- Slide 6: Interactive 3D Point Cloud Canvas ----------
+    let rotYaw = -0.65, rotPitch = 0.35, hideClutter = false;
+    let dragging = false, lastX = 0, lastY = 0;
+
+    function init3DViewer() {
+      const sel = document.getElementById('cloudDroneSel');
+      Object.entries(DATA.clouds).forEach(([did, obj]) => {
+        const opt = document.createElement('option');
+        opt.value = did;
+        opt.textContent = obj.t;
+        sel.appendChild(opt);
+      });
+      sel.value = 'wf20';
+
+      const cv = document.getElementById('pcCanvas');
+      cv.addEventListener('mousedown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+      window.addEventListener('mouseup', () => { dragging = false; });
+      window.addEventListener('mousemove', e => {
+        if (!dragging) return;
+        rotYaw += (e.clientX - lastX) * 0.01;
+        rotPitch = Math.max(-1.4, Math.min(1.4, rotPitch + (e.clientY - lastY) * 0.01));
+        lastX = e.clientX; lastY = e.clientY;
+        draw3D();
+      });
+      cv.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) { dragging = true; lastX = e.touches[0].clientX; lastY = e.touches[0].clientY; }
+      }, { passive: true });
+      cv.addEventListener('touchend', () => { dragging = false; });
+      cv.addEventListener('touchmove', e => {
+        if (!dragging || e.touches.length !== 1) return;
+        rotYaw += (e.touches[0].clientX - lastX) * 0.012;
+        rotPitch = Math.max(-1.4, Math.min(1.4, rotPitch + (e.touches[0].clientY - lastY) * 0.012));
+        lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+        draw3D();
+      }, { passive: true });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('themechange', draw3D);
+      update3DData();
+    }
+
+    function toggleClutter() {
+      hideClutter = !hideClutter;
+      const btn = document.getElementById('clutterToggleBtn');
+      if (hideClutter) {
+        btn.textContent = 'โหมด: ตัดจุดขยะออกแล้ว (Cleaned Target Only)';
+        btn.className = 'px-3 py-1.5 rounded-lg font-bold border border-[var(--success)] bg-[var(--success)] text-[var(--primary-foreground)] transition';
+      } else {
+        btn.textContent = 'โหมด: แสดงจุดขยะฝน/Noise (Raw)';
+        btn.className = 'px-3 py-1.5 rounded-lg font-bold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] transition';
+      }
+      update3DData();
+    }
+
+    function partColor(partName, isTarget, styles) {
+      if (!isTarget) return styles.getPropertyValue('--error').trim() || '#ef4444';
+      if (['wing','wing_front','wing_rear','front_wing','rear_wing','x_wing','canard'].includes(partName))
+        return styles.getPropertyValue('--chart-1').trim() || '#3b82f6';
+      if (['rotor','propeller','tailrotor'].includes(partName))
+        return styles.getPropertyValue('--chart-2').trim() || '#10b981';
+      if (['motor','engine','engine_nacelle'].includes(partName))
+        return styles.getPropertyValue('--chart-3').trim() || '#f59e0b';
+      if (['arm','boom','tailboom','vtol_boom'].includes(partName))
+        return styles.getPropertyValue('--chart-4').trim() || '#8b5cf6';
+      if (['gear'].includes(partName))
+        return styles.getPropertyValue('--chart-5').trim() || '#ec4899';
+      return styles.getPropertyValue('--primary').trim() || '#06b6d4';
+    }
+
+    function update3DData() {
+      const did = document.getElementById('cloudDroneSel').value;
+      const ck = document.getElementById('cloudCondSel').value;
+      const f = DATA.clouds[did].f[ck];
+      document.getElementById('statTgt').textContent = `${f.tgt} จุด`;
+      document.getElementById('statClut').textContent = hideClutter ? `ตัดทิ้ง ${f.clut} จุด` : `${f.clut} จุด`;
+
+      const activePts = f.p.filter(pt => !hideClutter || pt[5] === 1);
+      if (activePts.length > 0) {
+        const xs = activePts.map(p => p[0] / 100), ys = activePts.map(p => p[1] / 100), zs = activePts.map(p => p[2] / 100);
+        const dx = (Math.max(...xs) - Math.min(...xs)).toFixed(2);
+        const dy = (Math.max(...ys) - Math.min(...ys)).toFixed(2);
+        const dz = (Math.max(...zs) - Math.min(...zs)).toFixed(2);
+        document.getElementById('statBbox').textContent = `${dx}m × ${dy}m × ${dz}m`;
+        const warn = document.getElementById('statBboxWarn');
+        if (!hideClutter && f.clut > 0) {
+          warn.textContent = '⚠️ กล่องใหญ่เพี้ยนเพราะจุดขยะดึงขอบเขต! ลองกดปุ่มตัดจุดขยะด้านบน';
+          warn.className = 'text-xs text-[var(--error)] font-semibold';
+        } else {
+          warn.textContent = '✓ ขนาดกล่องสะท้อนสัดส่วนจริงของตัวโดรน';
+          warn.className = 'text-xs text-[var(--success)] font-semibold';
+        }
+      }
+
+      // Legend of parts present
+      const styles = getComputedStyle(document.documentElement);
+      const seen = new Map();
+      activePts.forEach(pt => {
+        const pName = DATA.parts[pt[4]];
+        if (!seen.has(pName)) seen.set(pName, partColor(pName, pt[5] === 1, styles));
+      });
+      document.getElementById('partLegend').innerHTML = Array.from(seen.entries()).map(([name, col]) =>
+        `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--secondary)] font-mono">
+          <span style="background:${col}" class="w-2.5 h-2.5 rounded-full inline-block"></span>${name}
+        </span>`
+      ).join('');
+
+      resizeCanvas();
+    }
+
+    function resizeCanvas() {
+      const cv = document.getElementById('pcCanvas');
+      if (!cv || cv.clientWidth === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      cv.width = cv.clientWidth * dpr;
+      cv.height = cv.clientHeight * dpr;
+      draw3D();
+    }
+
+    function draw3D() {
+      const cv = document.getElementById('pcCanvas');
+      if (!cv || cv.width === 0) return;
+      const ctx = cv.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const W = cv.clientWidth, H = cv.clientHeight;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, W, H);
+
+      const styles = getComputedStyle(document.documentElement);
+      const borderCol = styles.getPropertyValue('--border').trim() || '#88888844';
+      const mutedCol = styles.getPropertyValue('--muted-foreground').trim() || '#888';
+
+      const did = document.getElementById('cloudDroneSel').value;
+      const ck = document.getElementById('cloudCondSel').value;
+      const f = DATA.clouds[did].f[ck];
+      const pts = f.p.filter(pt => !hideClutter || pt[5] === 1);
+      if (!pts.length) { ctx.restore(); return; }
+
+      // Center around target centroid so drone stays centered while clutter orbits around it
+      const tgtPts = f.p.filter(pt => pt[5] === 1);
+      const ref = tgtPts.length ? tgtPts : pts;
+      const cx = ref.reduce((s, p) => s + p[0], 0) / ref.length;
+      const cy = ref.reduce((s, p) => s + p[1], 0) / ref.length;
+      const cz = ref.reduce((s, p) => s + p[2], 0) / ref.length;
+
+      let maxSpan = 10;
+      pts.forEach(p => {
+        maxSpan = Math.max(maxSpan, Math.abs(p[0] - cx), Math.abs(p[1] - cy), Math.abs(p[2] - cz));
+      });
+      const zoom = Number(document.getElementById('zoomSlider').value) / 100;
+      const scale = (Math.min(W, H) * 0.36 * zoom) / maxSpan;
+      document.getElementById('canvasScaleNote').textContent = `ศูนย์กลางระยะ X ≈ ${(cx / 100).toFixed(1)}m`;
+
+      const cyaw = Math.cos(rotYaw), syaw = Math.sin(rotYaw);
+      const cp = Math.cos(rotPitch), sp = Math.sin(rotPitch);
+
+      function proj(dx, dy, dz) {
+        const x1 = dx * cyaw - dy * syaw;
+        const y1 = dx * syaw + dy * cyaw;
+        const z2 = dz * cp - x1 * sp;
+        const depth = dz * sp + x1 * cp;
+        return [W / 2 + y1 * scale, H / 2 - z2 * scale, depth];
+      }
+
+      // Draw 3D coordinate axes at centroid
+      const axLen = maxSpan * 0.75;
+      [['+X (ทิศลำแสง)', axLen, 0, 0], ['+Y (ซ้าย-ขวา)', 0, axLen, 0], ['+Z (สูง)', 0, 0, axLen]].forEach(([lbl, ax, ay, az]) => {
+        const p0 = proj(0, 0, 0), p1 = proj(ax, ay, az);
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+        ctx.fillStyle = mutedCol;
+        ctx.font = '12px monospace';
+        ctx.fillText(lbl, p1[0] + 4, p1[1] + 4);
+      });
+
+      // Project & depth-sort points
+      const rendered = pts.map(p => {
+        const [sx, sy, depth] = proj(p[0] - cx, p[1] - cy, p[2] - cz);
+        return { sx, sy, depth, int: p[3], part: DATA.parts[p[4]], isTgt: p[5] === 1 };
+      }).sort((a, b) => a.depth - b.depth);
+
+      rendered.forEach(r => {
+        ctx.fillStyle = partColor(r.part, r.isTgt, styles);
+        ctx.beginPath();
+        if (!r.isTgt) {
+          ctx.arc(r.sx, r.sy, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = mutedCol;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        } else {
+          const rad = Math.max(2.6, Math.min(5.2, 2.4 + r.int / 22));
+          ctx.arc(r.sx, r.sy, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      ctx.restore();
+    }
+
+    // Initialize everything
+    initTabs();
+    initCategories();
+    initDistBars();
+    renderDroneTable();
+    init3DViewer();
+  </script>
+</body>
+</html>
